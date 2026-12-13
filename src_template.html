@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HMI Simulator · Sensi Hydro Heat Pump (Wired Controller)</title>
+<style>
+:root{--navy:#0a3f67;--blue:#084b82;--tint:#eaf1f8;--gray:#44546a;--dark:#1f2a37;--red:#c0392b;--amb:#e08a00;--green:#1e8e50;--line:#cfd9e4}
+*{box-sizing:border-box}
+html,body{margin:0;background:#e9eef4;color:var(--dark);font-family:Tahoma,"Noto Sans Thai","Sarabun",system-ui,sans-serif;font-size:14px}
+.brandbar{display:flex;align-items:center;justify-content:space-between;gap:24px;background:#fff;padding:10px 24px;position:relative}
+.brandbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#1b75bb 0%,#1b75bb 55%,#22b04b 100%)}
+.brandbar .lg{height:46px;width:auto;display:block}.brandbar .lg.sc{height:52px;margin:-4px 0}
+.foot{display:flex;align-items:center;justify-content:center;gap:14px;background:var(--navy);color:#dfe8f1;font-size:12.5px;padding:10px 16px;margin-top:14px;border-top:3px solid #3db659}.foot img{height:34px;width:auto}
+.bbmid{text-align:center;color:var(--navy);line-height:1.25}.bbmid b{display:block;font-size:15px;letter-spacing:.06em;text-transform:uppercase}.bbmid span{font-size:12.5px;color:#5a6b7d}
+@media (max-width:820px){.bbmid{display:none}.brandbar .lg{height:34px}}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:8px 16px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:700;flex:1;min-width:260px}
+header h1 small{display:block;font-weight:400;opacity:.8;font-size:11.5px}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.45);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;color:#fff;border:0;padding:7px 12px;font:inherit;cursor:pointer}
+.seg button.on{background:#fff;color:var(--navy);font-weight:700}
+.hbtn{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+.hbtn.dim{opacity:.45}.hbtn:hover{opacity:1}
+main{display:grid;grid-template-columns:430px minmax(420px,1fr) 400px;gap:12px;padding:12px;align-items:start}
+@media(max-width:1300px){main{grid-template-columns:430px 1fr}#side{grid-column:1/-1}}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h2{margin:0 0 8px;font-size:14px;color:var(--navy)}
+/* ---------- lesson banner ---------- */
+#banner{display:none;background:#fff7e0;border:1px solid #f0c969;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+#banner.show{display:block}
+#banner .t{font-size:12px;color:#8a6200;font-weight:700}
+#banner .s{font-size:14.5px;margin:4px 0;line-height:1.5}
+#banner .w{color:var(--red);font-size:13px;min-height:18px}
+#banner button{font:inherit;font-size:12px;border:1px solid #d6b45a;background:#fff;border-radius:6px;padding:3px 9px;cursor:pointer;margin-right:6px}
+/* ---------- controller ---------- */
+#ctrlbox{display:flex;flex-direction:column;align-items:center}
+.ctrl{position:relative;width:400px;height:436px;background:linear-gradient(180deg,#fbfcfd,#eef1f4);border-radius:14px;border:2px solid #c9cfd6;box-shadow:0 6px 18px rgba(20,40,70,.18),inset 0 0 0 4px #f6f8fa;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.bezel{position:absolute;left:22px;top:34px;width:356px;height:190px;border:1.5px solid #a9b0b8;border-radius:2px}
+.bezel:after{content:"";position:absolute;inset:7px;border:1.5px solid #a9b0b8}
+.lcd{position:absolute;left:44px;top:54px;width:312px;height:150px;border:3px solid #52606d;background:linear-gradient(180deg,#bcd7ea,#a9c6de);overflow:hidden;font-family:"Courier New",ui-monospace,Menlo,monospace;color:#1c2878}
+.lcd.off{filter:brightness(.55) saturate(.6)}
+.lcd:before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(20,40,120,.10) 1px,transparent 1.2px) 0 0/3px 3px;pointer-events:none}
+.lrow{position:absolute;left:0;right:0;height:35px;line-height:35px;font-size:21px;font-weight:700;white-space:pre;letter-spacing:0;padding:0 8px;text-shadow:.5px 0 0 currentColor}
+.inv{background:#1c2878;color:#bcd7ea;padding:0 2px}
+.bl{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.lcd img.ic{position:absolute;height:34px;width:auto;image-rendering:auto;display:none}
+.lcd img.ic.on{display:block}
+.keys{position:absolute;inset:0;pointer-events:none}
+.keys>*{pointer-events:auto}
+.pad{position:absolute;left:28px;top:226px;width:300px;height:0}
+.padbox{position:absolute;left:14px;top:218px;width:184px;height:184px}
+.padbox img.base{position:absolute;left:0;top:0;width:184px;height:auto}
+.kbtn{position:absolute;width:38px;height:auto;cursor:pointer}
+.ov{position:absolute;pointer-events:none;background:rgba(10,63,103,0);transition:background .08s}
+.ov.press{background:rgba(10,63,103,.35)}
+.ov.hint{animation:hint 1s ease-in-out infinite}
+@keyframes hint{0%,100%{background:rgba(255,152,0,.15);filter:drop-shadow(0 0 0 #ff9800)}50%{background:rgba(255,152,0,.7);filter:drop-shadow(0 0 7px #ff9800)}}
+.combo{display:flex;align-items:center;justify-content:center;gap:6px;width:400px;margin-top:10px;padding:5px 8px;border:1px solid #b9c7d6;background:#eef3f8;border-radius:8px;cursor:pointer;font:inherit;font-size:12px;color:#1f2a37}
+.combo img{height:20px;width:auto;pointer-events:none}.combo b{font-size:14px}.combo span{margin-left:6px}.combo:active{background:#d6e4f1}
+.holdbar{width:400px;height:22px;margin-top:10px;background:#dde5ee;border-radius:11px;overflow:hidden;position:relative}
+.holdbar i{display:block;height:100%;width:0;background:var(--blue)}
+.holdbar span{position:absolute;inset:0;text-align:center;font-size:12px;line-height:22px;color:#1f2a37}
+.toast{width:400px;min-height:34px;margin-top:8px;font-size:13px;color:var(--gray);text-align:center}
+.kbhint{font-size:12px;color:#5b6b7e;text-align:center;line-height:1.7;max-width:400px;margin-top:4px}
+.kbhint b{background:#eef2f6;border:1px solid #cfd9e4;border-radius:4px;padding:0 5px}
+img.ki{height:1.35em;width:auto;vertical-align:-.3em;margin:0 1px}
+/* ---------- center ---------- */
+#diag{width:100%;height:auto;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line);background:#f4f7fa;border-radius:999px;padding:3px 10px;font-size:12.5px;color:#5a6a7d}
+.chip.on{background:#e3f5ea;border-color:#9fd5b3;color:#17673a;font-weight:700}
+.chip.warn{background:#fdeceb;border-color:#e6a49d;color:var(--red);font-weight:700}
+.temps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.temps div{background:var(--tint);border-radius:8px;padding:5px 6px;text-align:center}
+.temps b{display:block;font-size:19px;color:var(--navy)}.temps span{font-size:11.5px;color:var(--gray)}
+#trend{width:100%;height:150px;display:block;background:#fff;border:1px solid var(--line);border-radius:8px}
+.simpanel{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fafcfe;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.tsl{display:grid;grid-template-columns:72px 1fr 62px auto;align-items:center;gap:2px 8px;margin:2px 0 6px}
+.tsl .tn{font-size:12.5px;font-weight:700;color:#1f2a37}.tsl b{font-size:13px;color:var(--navy);text-align:right}
+.tsl small{grid-column:2/-1;font-size:11.5px;color:#6a7a8c;margin-top:-4px}
+.tsl .tr{position:relative}.tsl input{width:100%;margin:0}
+.tsl .mk{position:absolute;left:8px;right:8px;top:-2px;height:4px;pointer-events:none}.tsl .mk u{position:absolute;width:2px;height:6px;background:#c62828;top:0}
+.btn.mini{font-size:11.5px;padding:3px 7px;margin:0}
+.simpanel h4{margin:0 0 4px;font-size:13px;color:var(--navy)}
+.simpanel .btn{font-size:12.5px;padding:5px 9px}
+.simpanel .btn.on{background:#e0452f;border-color:#e0452f;color:#fff}
+.simpanel select{font:inherit;font-size:12.5px;padding:4px;border:1px solid var(--line);border-radius:6px;max-width:100%}
+.lvbar{position:relative;height:16px;background:#e6edf3;border-radius:8px;overflow:hidden;margin:4px 0}
+.lvbar i{position:absolute;left:0;top:0;bottom:0;background:#4aa3ff}
+.lvbar u{position:absolute;top:0;bottom:0;width:2px;background:#44546a}
+.swst{font-size:12px;color:#44546a}.swst b.on{color:#17673a}.swst b.off{color:#a33}
+.alarmbar{display:none;width:400px;box-sizing:border-box;margin-bottom:8px;padding:7px 10px;border-radius:8px;background:#c62828;color:#fff;font-size:13px;font-weight:700;animation:abl 1s steps(1) infinite}
+.alarmbar.show{display:block}.alarmbar small{display:block;font-weight:400;opacity:.95}
+@keyframes abl{50%{background:#8e1b1b}}
+.legend{font-size:11.5px;color:var(--gray);margin-top:4px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
+.part{cursor:pointer}
+.part.fault>*{stroke:#e0261b!important;animation:fp .8s ease-in-out infinite}
+.part.fault text{fill:#e0261b!important;stroke:none!important}
+@keyframes fp{50%{opacity:.35}}
+.pipe{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.pipe.flow{stroke-dasharray:9 7;animation:dash .7s linear infinite}
+.pipe.rev{animation-direction:reverse}
+@keyframes dash{to{stroke-dashoffset:-16}}
+#fan{transform-origin:118px 170px}
+.tv{font-size:10px;font-weight:700;fill:#0a3f67;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.dfglow{animation:dfg 1.2s ease-in-out infinite}@keyframes dfg{50%{fill:#ffcdb8}}
+.drip{animation:drip 1.1s linear infinite}@keyframes drip{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(24px);opacity:0}}
+.dfblink{animation:dfb 1s steps(1) infinite}@keyframes dfb{50%{opacity:.25}}
+#fan.spin{animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tip{position:fixed;background:#1f2a37;color:#fff;padding:6px 9px;border-radius:6px;font-size:12.5px;max-width:260px;pointer-events:none;z-index:50;display:none;line-height:1.45}
+/* ---------- side ---------- */
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:10px;flex-wrap:wrap}
+.tabs button{font:inherit;background:transparent;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:7px 9px;cursor:pointer;color:var(--gray)}
+.tabs button.on{color:var(--navy);font-weight:700;border-color:var(--navy)}
+.tabs button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:4px}
+.pane{display:none;font-size:13.5px;line-height:1.6}.pane.on{display:block}
+.pane h3{margin:2px 0 4px;font-size:15px;color:var(--navy)}
+.krow{display:grid;grid-template-columns:70px 1fr;gap:6px;padding:4px 0;border-bottom:1px dashed #e1e8ef;align-items:center}
+.krow .k{white-space:nowrap;text-align:center}
+.lcdsym{display:grid;grid-template-columns:42px 1fr;gap:4px 8px;align-items:center;background:#bcd7ea;border-radius:8px;padding:8px;margin-top:8px;font-size:12.5px}
+.lcdsym img{height:30px;background:transparent}
+.lesson{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:pointer;background:#fff}
+.lesson:hover{background:var(--tint)}.lesson .n{background:var(--navy);color:#fff;width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font-size:12px;flex:none}
+.lesson.done .n{background:var(--green)}
+.lesson small{display:block;color:#6a7a8c}
+.fcard{border:1px solid #e6a49d;background:#fff6f5;border-radius:8px;padding:9px 10px;margin-bottom:8px}
+.fcard h4{margin:0 0 3px;color:var(--red);font-size:14.5px}
+.fcard ul{margin:3px 0 6px 18px;padding:0}
+.act{display:block;width:100%;text-align:left;font:inherit;font-size:13px;margin:4px 0;border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 8px;cursor:pointer}
+.act:hover{background:var(--tint)}
+.act.bad{background:#fdeceb;border-color:#e6a49d}.act.good{background:#e3f5ea;border-color:#9fd5b3}
+.btn{font:inherit;background:var(--navy);color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;margin:3px 4px 3px 0}
+.btn.alt{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+.btn.red{background:var(--red)}
+.igrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.igrid .btn{margin:0;font-size:12.5px;padding:6px 7px;text-align:left}
+.pin{display:flex;gap:6px;align-items:center}.pin input{font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px;width:90px}
+.note{font-size:12px;color:#7a5a00;background:#fff7e0;border:1px solid #f0d99a;border-radius:6px;padding:6px 8px;margin-top:8px}
+ol.as{margin:4px 0 0 18px;padding:0;font-size:12.5px}
+label.sl{display:block;margin:8px 0 2px;font-size:13px}
+input[type=range]{width:100%}
+.log{max-height:150px;overflow:auto;font-size:12px;color:var(--gray);border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.log div{padding:1px 0}
+</style>
+</head>
+<body>
+<div class="brandbar">
+  <img class="lg" src="__logo_sensi__" alt="Sensi Hydro by Copeland">
+  <div class="bbmid"><b>Customer Training</b><span>ฝึกอบรมการใช้งานเครื่องทำน้ำร้อนฮีตปั๊ม</span></div>
+  <img class="lg sc" src="__logo_sangchai__" alt="Sangchai Group">
+</div>
+<header>
+  <h1>HMI Simulator — Wired Controller เครื่องทำน้ำร้อนฮีตปั๊ม
+    <small>จำลองเพื่อการฝึกอบรมเท่านั้น · ไม่ใช่ซอฟต์แวร์ของผู้ผลิต · ตรรกะการกดปุ่มอ้างอิงคู่มือ HMI_heatpump</small></h1>
+  <div class="seg" id="modelSeg"><button data-m="R410A" class="on">R-410A (Set สูงสุด 55°C)</button><button data-m="R134A">R-134a (Set สูงสุด 75°C)</button></div>
+  <div class="seg" id="modeSeg"><button data-g="0" class="on">ฝึกอิสระ</button><button data-g="1">ฝึกทีละขั้น</button></div>
+  <button class="hbtn dim" id="instBtn" title="สำหรับผู้สอน (Ctrl+Shift+I)">⚙ ผู้สอน</button>
+</header>
+
+<main>
+  <section id="ctrlbox" class="card">
+    <div id="banner"><div class="t" id="bTitle"></div><div class="s" id="bStep"></div><div class="w" id="bWarn"></div>
+      <button id="bHint">ขอคำใบ้</button><button id="bSkip">ข้ามขั้นนี้</button><button id="bStop">ออกจากบทเรียน</button></div>
+    <div id="alarmBar" class="alarmbar"></div>
+    <div class="ctrl" id="ctrl">
+      <div class="bezel"></div>
+      <div class="lcd" id="lcd">
+        <div class="lrow" style="top:3px"></div><div class="lrow" style="top:37px"></div><div class="lrow" style="top:71px"></div><div class="lrow" style="top:105px"></div>
+        <img class="ic" id="icLock" src="__lock__" style="left:6px;top:36px">
+        <img class="ic" id="icTimer" src="__timer__" style="left:6px;top:73px">
+        <img class="ic" id="icHeater" src="__heater__" style="right:8px;top:34px">
+        <img class="ic" id="icLvl" src="__lv_l__" style="right:8px;top:72px">
+      </div>
+      <div class="keys">
+        <div class="padbox" id="padbox">
+          <img class="base" src="__pad__" alt="">
+        </div>
+      </div>
+    </div>
+    <button id="comboBtn" class="combo" title="ล็อก/ปลดล็อกปุ่ม"></button>
+    <div class="holdbar"><i id="holdFill"></i><span id="holdTxt">กดปุ่มบนจอ หรือใช้คีย์บอร์ด</span></div>
+    <div class="toast" id="toast"></div>
+    <div class="kbhint">คีย์บอร์ด: <b>←↑↓→</b> ปุ่มทิศทาง · <b>M</b> · <b>S</b> · <b>P</b> เปิด/ปิด · <b>D</b> ละลายน้ำแข็ง · <b>H</b> ฮีตเตอร์ · <b>T</b> นาฬิกา<br>ปุ่มที่ต้องกดค้าง ให้กดเมาส์/คีย์ค้างไว้จนแถบเต็ม</div>
+  </section>
+
+  <section id="center" class="card">
+    <h2>ไดอะแกรมการทำงานของเครื่อง (จำลอง) <span style="font-weight:400;font-size:12px;color:#6a7a8c">— แตะที่ชิ้นส่วนเพื่อดูชื่อ</span></h2>
+    <svg id="diag" viewBox="0 0 760 470" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="finpat" width="34" height="4" patternUnits="userSpaceOnUse"><line x1="0" y1="2" x2="34" y2="2" stroke="#a9c3da" stroke-width="1"/></pattern>
+        <pattern id="icepat" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#f4fbff"/><path d="M5 1.5V8.5M1.8 3.3L8.2 6.7M8.2 3.3L1.8 6.7" stroke="#b9dcf2" stroke-width="1"/></pattern>
+      </defs>
+      <rect x="15" y="30" width="470" height="402" rx="14" fill="#f7f9fb" stroke="#9aa9b8" stroke-dasharray="6 5"/>
+      <text x="300" y="50" font-size="11.5" fill="#6a7a8c">ตัวเครื่อง (Heat pump unit)</text>
+      <!-- water pipes -->
+      <polyline id="wHot" class="pipe" points="430,118 430,80 650,80 650,110" stroke="#ff5a36"/>
+      <polyline id="wCold" class="pipe" points="650,380 650,440 430,440 430,272" stroke="#4aa3ff"/>
+      <!-- refrigerant pipes (เขียนตามทิศการไหลขณะทำความร้อน) -->
+      <path id="rD" class="pipe" d="M185 300 V160 H209 A5 5 0 0 1 219 160 H260 V180" stroke="#aaa"/>
+      <path id="rE" class="pipe" d="M45 60 V44 H214 V195 H230" stroke="#aaa"/>
+      <path id="rC" class="pipe" d="M290 195 H320 V140 H345" stroke="#aaa"/>
+      <path id="rS" class="pipe" d="M260 210 V300" stroke="#aaa"/>
+      <path id="rA" class="pipe" d="M248 365 H208" stroke="#aaa"/>
+      <path id="rL1" class="pipe" d="M345 250 H330 V410 H285" stroke="#aaa"/>
+      <path id="rL2" class="pipe" d="M285 410 H126" stroke="#aaa"/>
+      <path id="rL3" class="pipe" d="M94 410 H45 V395" stroke="#aaa"/>
+      <path id="rLI" class="pipe" d="M285 410 V290 H260" stroke="#b9c3cd" style="stroke-width:3"/>
+      <circle cx="285" cy="410" r="3.5" fill="#6a7a8c"/><circle cx="260" cy="290" r="3.5" fill="#6a7a8c"/>
+      <!-- coil + fan -->
+      <g class="part" id="p_coil" data-t="คอยล์ครีบท่อ (Tube-fin coil)|แลกเปลี่ยนความร้อนกับอากาศ · ขณะละลายน้ำแข็ง สารทำความเย็นร้อนไหลเข้าคอยล์เพื่อละลายน้ำแข็ง">
+        <rect id="coilBody" x="28" y="60" width="34" height="335" rx="3" fill="#dbe9f5" stroke="#5b87ad" stroke-width="2"/>
+        <rect x="29" y="61" width="32" height="333" fill="url(#finpat)"/>
+        <path d="M36 64V391M45 64V391M54 64V391" stroke="#7c9fc0" stroke-width="1.6"/>
+        <rect id="frost" x="28" y="60" width="34" height="335" rx="3" fill="url(#icepat)" opacity="0"/>
+        <g id="drips" display="none" fill="#4aa3ff">
+          <circle class="drip" cx="34" cy="399" r="2.8"/><circle class="drip" cx="45" cy="399" r="2.8" style="animation-delay:.35s"/><circle class="drip" cx="56" cy="399" r="2.8" style="animation-delay:.7s"/><circle class="drip" cx="39" cy="399" r="2.2" style="animation-delay:.55s"/><circle class="drip" cx="51" cy="399" r="2.2" style="animation-delay:.9s"/>
+        </g>
+        <text x="66" y="392" font-size="11" fill="#44546a">คอยล์</text>
+      </g>
+      <g class="part" id="p_fan" data-t="พัดลม (Fan)|ระบายความร้อนผ่านคอยล์ ห้ามมีสิ่งกีดขวาง · หยุดระหว่างละลายน้ำแข็ง">
+        <circle cx="118" cy="170" r="50" fill="#fff" stroke="#6a7a8c" stroke-width="2"/><circle cx="118" cy="170" r="44" fill="none" stroke="#d3dbe3" stroke-width="1"/>
+        <g id="fan"><defs><path id="blade" d="M118 170 C110 157 108 137 115 131 C125 125 137 135 134 149 C131 158 126 165 118 170Z" fill="#9db0c1" stroke="#5b6b7e" stroke-width="1.2"/></defs>
+          <use href="#blade"/><use href="#blade" transform="rotate(72 118 170)"/><use href="#blade" transform="rotate(144 118 170)"/><use href="#blade" transform="rotate(216 118 170)"/><use href="#blade" transform="rotate(288 118 170)"/>
+          <circle cx="118" cy="170" r="6" fill="#44546a"/></g>
+        <text x="100" y="236" font-size="11" fill="#44546a">พัดลม</text>
+      </g>
+      <text id="dfTxt" x="222" y="140" font-size="13" font-weight="700" fill="#e0261b" display="none" class="dfblink">DEFROST</text>
+      <!-- 4-way valve: D บน · S ล่าง · E ซ้าย (ไปคอยล์) · C ขวา (ไป HX) -->
+      <g class="part" id="p_4way" data-t="Four-way valve|D = จาก Compressor · C = ไป HX · E = ไปคอยล์ · S = กลับ Compressor · ขณะละลายน้ำแข็งวาล์วสลับ: ก๊าซร้อนไหลไปคอยล์แทน HX">
+        <rect x="230" y="180" width="60" height="30" rx="7" fill="#fff3d6" stroke="#b78100" stroke-width="2"/>
+        <rect id="fwSlide" x="238" y="188" width="22" height="14" rx="3" fill="#e6b84a" stroke="#8a6200" stroke-width="1" style="transition:transform .7s"/>
+        <g font-size="8" fill="#6b4e00"><text x="263" y="177">D</text><text x="263" y="220">S</text><text x="221" y="192">E</text><text x="293" y="192">C</text></g>
+        <text x="292" y="232" font-size="10" fill="#6b4e00">4-way</text>
+      </g>
+      <!-- HX -->
+      <g class="part" id="p_hx" data-t="Double-pipe HX (เครื่องแลกเปลี่ยนความร้อนท่อซ้อนท่อ)|ถ่ายความร้อนจากสารทำความเย็นไปยังน้ำ">
+        <rect id="hxbody" x="345" y="118" width="90" height="154" rx="10" fill="#fde9e3" stroke="#a45a44" stroke-width="2"/>
+        <g fill="none" stroke="#b86a52" stroke-width="3.2">
+          <ellipse cx="390" cy="135" rx="38" ry="7"/><ellipse cx="390" cy="157" rx="38" ry="7"/><ellipse cx="390" cy="179" rx="38" ry="7"/><ellipse cx="390" cy="201" rx="38" ry="7"/><ellipse cx="390" cy="223" rx="38" ry="7"/><ellipse cx="390" cy="245" rx="38" ry="7"/></g>
+        <text x="350" y="286" font-size="10" fill="#6b3a2c">Double-pipe HX</text>
+      </g>
+      <!-- liquid line: HX → Filter → Tee → EXV → Filter → คอยล์ -->
+      <g class="part" id="p_filter" data-t="Filter (ไส้กรองสารทำความเย็น)|ท่อของเหลวหลัง HX ก่อน T-tee">
+        <rect x="322" y="280" width="16" height="26" rx="4" fill="#e4e8ec" stroke="#44546a" stroke-width="2"/>
+      </g>
+      <g class="part" id="p_exv" data-t="EXV (วาล์วขยายตัวอิเล็กทรอนิกส์)|ปรับช่องเปิด 0–500 P เพื่อคุม Superheat 11 K">
+        <path d="M94 401 L94 419 L110 410 Z M126 401 L126 419 L110 410 Z" fill="#fff" stroke="#44546a" stroke-width="2" stroke-linejoin="round"/>
+        <line x1="110" y1="410" x2="110" y2="392" stroke="#44546a" stroke-width="2"/>
+        <circle cx="110" cy="384" r="8" fill="#fff" stroke="#44546a" stroke-width="2"/>
+        <text x="110" y="388" font-size="10" font-weight="700" fill="#44546a" text-anchor="middle">M</text>
+        <text x="121" y="381" font-size="11" fill="#44546a">EXV</text>
+      </g>
+      <text id="exvTxt" x="96" y="428" font-size="9.5" fill="#0a3f67"></text>
+      <g class="part" id="p_filter2" data-t="Filter (ไส้กรองหลัง EXV)|ตามแบบ: Filter อยู่ทั้งก่อนและหลัง EXV">
+        <rect x="60" y="403" width="24" height="14" rx="4" fill="#e4e8ec" stroke="#44546a" stroke-width="2"/>
+      </g>
+      <!-- Liquid injection: T-tee → Solenoid (NC) → Capillary → Suction line -->
+      <g class="part" id="p_li" data-t="Liquid injection solenoid valve (1#Spr V)|Normally closed · เปิดเมื่อ Discharge &gt; 110°C ปิดเมื่อ &lt; 100°C">
+        <rect id="liBody" x="277" y="362" width="16" height="18" rx="3" fill="#fff" stroke="#44546a" stroke-width="2"/><text x="279.5" y="375" font-size="8.5" font-weight="700" fill="#44546a">SV</text>
+        <text x="297" y="375" font-size="9.5" fill="#44546a">Liquid inj.</text>
+      </g>
+      <g class="part" id="p_cap" data-t="Capillary tube (ท่อรูเล็ก)|ต่อหลังโซลินอยด์ ลดความดันสารทำความเย็นเหลวก่อนฉีดเข้าท่อดูด (Suction line) · TP2M Φ4.0×Φ2.3×1200">
+        <rect x="277" y="314" width="16" height="36" fill="#f7f9fb"/>
+        <path id="capPath" d="M285 316 l6 2.5 l-12 4.5 l12 4.5 l-12 4.5 l12 4.5 l-12 4.5 l12 4.5 l-6 2.5" fill="none" stroke="#44546a" stroke-width="1.8"/>
+        <text x="297" y="336" font-size="9.5" fill="#44546a">Capillary</text>
+      </g>
+      <!-- compressor + accumulator -->
+      <g class="part" id="p_comp" data-t="Compressor (Scroll)|อัดสารทำความเย็น เสียง/กระแสผิดปกติให้แจ้งช่าง">
+        <rect x="162" y="300" width="46" height="88" rx="16" fill="#9fb2c3" stroke="#44546a" stroke-width="2.5"/>
+        <rect x="172" y="330" width="26" height="16" rx="2" fill="#7f93a6" stroke="#44546a" stroke-width="1"/>
+        <text x="185" y="372" font-size="10.5" fill="#1f2a37" text-anchor="middle">Comp.</text>
+      </g>
+      <g class="part" id="p_acc" data-t="Accumulator (Separator)|แยกของเหลวไม่ให้ไหลเข้า Compressor">
+        <rect x="248" y="300" width="24" height="76" rx="11" fill="#d5dee7" stroke="#44546a" stroke-width="2"/>
+        <text x="252" y="345" font-size="8.5" fill="#44546a">Acc.</text>
+      </g>
+      <!-- pressure devices -->
+      <g class="part" id="p_hps" data-t="HP switch (สวิตช์แรงดันสูง)|ท่อจ่ายใกล้ Four-way valve · ตามแบบ 4.3/3.3 MPa OFF/ON (Error 21)">
+        <rect x="179" y="226" width="12" height="12" rx="2" fill="#fff" stroke="#44546a" stroke-width="2"/><text x="128" y="254" font-size="10" fill="#44546a">HP switch</text>
+      </g>
+      <g class="part" id="p_lpt" data-t="LP sensor (Low pressure transducer)|ท่อดูดใกล้ Four-way valve · วัดแรงดันด้านต่ำ → คำนวณอุณหภูมิระเหย (Error 101/105/109/110)">
+        <circle cx="260" cy="246" r="6" fill="#fff" stroke="#44546a" stroke-width="2"/><text x="270" y="250" font-size="10" fill="#44546a">LP sensor</text><text id="tv_lp" class="tv" x="252" y="250" text-anchor="end"></text>
+      </g>
+      <g class="part" id="p_lps" data-t="LP switch (สวิตช์แรงดันต่ำ)|ติดตั้งข้าง LP sensor บนท่อดูด · ตัดเมื่อแรงดันต่ำเกิน (Error 23)">
+        <rect x="254" y="262" width="12" height="12" rx="2" fill="#fff" stroke="#44546a" stroke-width="2"/><text x="270" y="272" font-size="10" fill="#44546a">LP switch</text>
+      </g>
+      <g class="part" id="p_ctrl" data-t="กล่องควบคุมไฟฟ้า (Main board)|Main board คอนแทคเตอร์ และขั้วต่อสาย">
+        <rect x="350" y="304" width="66" height="50" rx="6" fill="#e7ecf1" stroke="#6a7a8c" stroke-width="2"/>
+        <text x="358" y="326" font-size="10.5" fill="#44546a">กล่อง</text><text x="358" y="342" font-size="10.5" fill="#44546a">ควบคุม</text>
+      </g>
+      <g class="part" id="p_flow" data-t="Flow switch (สวิตช์การไหลของน้ำ)|ตรวจว่ามีน้ำไหล (Error 27)">
+        <rect id="fsBody" x="574" y="70" width="24" height="20" rx="4" fill="#fff" stroke="#44546a" stroke-width="2"/><text x="578" y="63" font-size="10.5" fill="#44546a">FS</text>
+      </g>
+      <g class="part" id="p_pump" data-t="ปั๊มน้ำหมุนเวียน (Water pump)|ต้องทำงานก่อนเครื่อง (interlock)">
+        <circle id="pumpBody" cx="525" cy="440" r="20" fill="#fff" stroke="#44546a" stroke-width="2.5"/><path d="M536 430 L514 440 L536 450Z" fill="#44546a"/><text x="503" y="408" font-size="10.5" fill="#44546a">ปั๊มน้ำ</text><path id="pumpX" display="none" d="M511 426 L539 454 M539 426 L511 454" stroke="#e0261b" stroke-width="3"/>
+      </g>
+      <g class="part" id="p_wfilter" data-t="กรอง Y (Y-type filter)|ติดตั้งที่ทางน้ำเข้า ล้างตะแกรงเป็นระยะ">
+        <rect x="593" y="430" width="26" height="20" rx="4" fill="#e4e8ec" stroke="#44546a" stroke-width="2"/><path d="M600 450 L612 466" stroke="#44546a" stroke-width="2.5" stroke-linecap="round"/><text x="582" y="424" font-size="10.5" fill="#44546a">Y-filter</text>
+      </g>
+      <!-- tank -->
+      <g class="part" id="p_tank" data-t="ถังน้ำร้อน (Water tank)|มี blind tube สำหรับเซ็นเซอร์ และโพรบระดับน้ำ">
+        <rect x="600" y="110" width="100" height="270" rx="16" fill="#fff" stroke="#44546a" stroke-width="3"/>
+        <clipPath id="tclip"><rect x="603" y="113" width="94" height="264" rx="13"/></clipPath>
+        <rect id="tkWater" x="603" y="150" width="94" height="227" fill="#7dc8ff" clip-path="url(#tclip)" opacity=".9" style="transition:fill 1s"/>
+        <line x1="603" y1="166" x2="697" y2="166" stroke="#44546a" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>
+        <line x1="603" y1="324" x2="697" y2="324" stroke="#44546a" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>
+        <line x1="616" y1="113" x2="616" y2="166" stroke="#44546a" stroke-width="2"/><circle id="swHi" cx="616" cy="166" r="5" stroke="#44546a" stroke-width="1.5"/><text x="624" y="162" font-size="10" fill="#44546a">สูง (H)</text>
+        <line x1="630" y1="113" x2="630" y2="324" stroke="#44546a" stroke-width="2"/><circle id="swLo" cx="630" cy="324" r="5" stroke="#44546a" stroke-width="1.5"/><text x="638" y="320" font-size="10" fill="#44546a">ต่ำ (L)</text>
+        <text x="618" y="132" font-size="12" fill="#1f2a37">ถังน้ำ</text>
+      </g>
+      <!-- sensors -->
+      <g font-size="10" fill="#7a3b00">
+        <circle cx="78" cy="66" r="5" fill="#ffb300" stroke="#7a3b00"/><text x="86" y="70">T-amb</text><text id="tv_amb" class="tv" x="119" y="70"></text>
+        <circle cx="45" cy="300" r="5" fill="#ffb300" stroke="#7a3b00"/><text x="66" y="304">T-fin</text><text id="tv_coil" class="tv" x="91" y="304"></text>
+        <circle cx="185" cy="272" r="5" fill="#ffb300" stroke="#7a3b00"/><text x="146" y="276">T-disch</text><text id="tv_disch" class="tv" x="193" y="276"></text><circle cx="229" cy="365" r="4.5" fill="#ffb300" stroke="#7a3b00"/><text x="214" y="386">T-suct</text><text id="tv_suct" class="tv" x="214" y="397"></text>
+        <circle cx="545" cy="80" r="5" fill="#ffb300" stroke="#7a3b00"/><text x="530" y="66">T-out</text><text id="tv_outlet" class="tv" x="526" y="99"></text>
+        <circle cx="430" cy="100" r="5" fill="#ffb300" stroke="#7a3b00"/><text x="374" y="104">T-supply</text><text id="tv_supply" class="tv" x="438" y="104"></text>
+        <circle cx="498" cy="440" r="5" fill="#ffb300" stroke="#7a3b00"/><text x="486" y="460">T-ret</text><text id="tv_ret" class="tv" x="440" y="460"></text>
+        <circle cx="650" cy="250" r="5" fill="#ffb300" stroke="#7a3b00"/><text x="655" y="254" fill="#fff" id="tkTxt"></text>
+      </g>
+      <polyline id="wFill" class="pipe" points="757,140 700,140" stroke="#b9c3cd"/><text x="704" y="132" font-size="10.5" fill="#44546a">← น้ำเติม</text>
+      <polyline id="wDraw" class="pipe" points="700,250 757,250" stroke="#b9c3cd"/><text id="drawTxt" x="704" y="243" font-size="10.5" fill="#44546a">ใช้น้ำ →</text>
+      <text id="wlTxt" x="650" y="305" font-size="11" fill="#0a3f67" text-anchor="middle"></text>
+      <text id="tkBig" x="650" y="285" font-size="20" font-weight="700" fill="#0a3f67" text-anchor="middle"></text>
+    </svg>
+    <div class="chips" id="chips"></div>
+    <div class="temps" id="temps"></div>
+    <div class="simpanel" id="simPanel"></div>
+    <h2 style="margin-top:10px">แนวโน้มอุณหภูมิ (Trend)</h2>
+    <canvas id="trend" width="900" height="190"></canvas>
+    <div class="legend"><i style="background:#0a3f67"></i>Tank<i style="background:#e0612b"></i>Outlet<i style="background:#2a8bd8"></i>Return<i style="background:#1e8e50"></i>Set</div>
+  </section>
+
+  <aside id="side" class="card">
+    <div class="tabs" id="tabs">
+      <button data-p="guide" class="on">คำอธิบายหน้าจอ</button>
+      <button data-p="lessons">บทเรียน</button>
+      <button data-p="fault">แก้ปัญหา<span class="dot" id="fdot" style="display:none"></span></button>
+      <button data-p="notes">ข้อสมมติ</button>
+      <button data-p="inst" id="instTab" style="display:none">ผู้สอน</button>
+    </div>
+    <div class="pane on" id="pane-guide"></div>
+    <div class="pane" id="pane-lessons"></div>
+    <div class="pane" id="pane-fault"></div>
+    <div class="pane" id="pane-notes"></div>
+    <div class="pane" id="pane-inst"></div>
+    <div class="log" id="log"></div>
+  </aside>
+</main>
+<footer class="foot">
+  <img src="__logo_sangchai_w__" alt="Sangchai Group">
+  <span>©2026 Sangchai Group by Mr.9</span>
+</footer>
+<div class="tip" id="tip"></div>
+
+<script>
+const IMG=__IMG__;
+const PAD={w:300,sec:{up:__SEC_UP__,lt:__SEC_LT__,rt:__SEC_RT__,dn:__SEC_DN__}};
+</script>
+<script>
+/* =====================================================================
+   HMI Simulator – Wired Controller (Sensi Hydro / Copeland heat-pump water heater)
+   ปุ่ม/ไอคอนทั้งหมดใช้ภาพจาก HMI_heatpump.docx. ค่าที่ไม่ใช่ข้อมูลผู้ผลิตระบุไว้ในแท็บ "ข้อสมมติ"
+   ===================================================================== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pad2=n=>String(n).padStart(2,'0');
+const INSTRUCTOR_PIN='1234';           // ผู้สอนเปลี่ยนได้ที่นี่ (กันผู้เรียนเปิดโดยไม่ตั้งใจ ไม่ใช่ระบบความปลอดภัย)
+
+/* ---------- models ---------- */
+const MODELS={R410A:{name:'R-410A',maxSet:55,maxOut:60,minSet:10},R134A:{name:'R-134a',maxSet:75,maxOut:80,minSet:10}};
+
+/* ---------- key icons (real HMI images) ---------- */
+const KEYIMG={M:IMG.M,S:IMG.S,pow:IMG.pow,df:IMG.df,heat:IMG.heat,clock:IMG.clock,up:IMG.tri_up,dn:IMG.tri_dn,lt:IMG.tri_lt,rt:IMG.tri_rt};
+const KNAME={M:'M',S:'S',pow:'ON/OFF',df:'ละลายน้ำแข็ง',heat:'ฮีตเตอร์เสริม',clock:'นาฬิกา',up:'ลูกศรขึ้น',dn:'ลูกศรลง',lt:'ลูกศรซ้าย',rt:'ลูกศรขวา'};
+const K=k=>`<img class="ki" src="${KEYIMG[k]}" alt="${KNAME[k]}" title="${KNAME[k]}">`;
+const tok=s=>s.replace(/\{(\w+)\}/g,(m,k)=>KEYIMG[k]?K(k):m);
+
+/* ---------- state ---------- */
+let COMP_REST=180; // วินาที: หน่วงก่อน Compressor เริ่มใหม่หลังหยุด (ผู้สอนปรับได้ 0–600) · ค่าเริ่มต้นเป็นค่าสมมติ
+const FAN_PRE=10; // วินาที: พัดลมเดินก่อน Compressor
+let MODEL='R410A', GUIDED=false, SPEED=1, MUTE=true, S, UI, wrongCount=0;
+function newState(model){
+  const m=MODELS[model];
+  return {model,maxSet:m.maxSet,maxOut:m.maxOut,minSet:m.minSet,
+    power:false,comp:false,fan:false,compRest:0,fanPre:0,preFan:false,prevComp:false,pump:false,startT:0,pumpHold:0,heatOn:false,fill:false,fillT:0,retV:false,crankH:false,chassisH:false,
+    P:Object.fromEntries(Object.entries(PDEF).map(([k,d])=>[k,d.v])),
+    setT:53,tank:28,ret:27.4,outlet:27.7,supply:28,amb:35,coil:35,disch:35,suct:35,evap:35,exv:0,sh:0,exvRun:false,
+    heater:false,df:'off',dfT:0,dfPend:0,frost:0,antf:false,frostAcc:0,afPh:'idle',afT:0,liV:false,dischAdd:0,pumpFail:false,fsT:0,ovD:null,ovF:null,dpDelay:0,dpStop:false,dpTrips:[],
+    lock:false,flow:1,level:'lv_l',wl:60,draw:false,supplyOff:false,loStuck:false,hiStuck:false,
+    faults:[],hist:[],runSec:0,starts:0,
+    timers:[0,1,2].map(()=>({onH:0,onM:0,offH:0,offM:0,temp:53})),
+    clock:new Date(2000,0,1,0,13,0).getTime(),tmr:false,lastMin:-1,prevPower:false,limitHit:false};
+}
+function fmtDate(ms){const d=new Date(ms);return `${d.getFullYear()}/${pad2(d.getMonth()+1)}/${pad2(d.getDate())}`}
+function fmtTime(ms,colon=true){const d=new Date(ms);return `${pad2(d.getHours())}${colon?':':' '}${pad2(d.getMinutes())}`}
+
+/* ---------- faults (ข้อมูลอ้างอิงจากตารางรหัสแจ้งเตือนในสไลด์/คู่มือ) ---------- */
+const FAULTS=[
+ {id:'e01',code:'01',en:'Ambient sensor',th:'เซ็นเซอร์อุณหภูมิอากาศขัดข้อง',sens:'amb',auto:true,parts:['p_coil'],causes:['หัววัดเสียหาย','สายขาด','ปลั๊กหลวม'],fix:'ตรวจปลั๊กและสายของเซ็นเซอร์อากาศ หรือเปลี่ยนเซ็นเซอร์'},
+ {id:'e02',code:'02',en:'Evaporator coil temp.',th:'เซ็นเซอร์คอยล์ขัดข้อง',sens:'coil',auto:true,parts:['p_coil'],causes:['หัววัดเสียหาย','สายขาด','ปลั๊กหลวม'],fix:'ตรวจปลั๊กและสายของเซ็นเซอร์คอยล์ หรือเปลี่ยนเซ็นเซอร์'},
+ {id:'e04',code:'04',en:'Discharge temp. sensor',th:'เซ็นเซอร์ท่อด้านอัดขัดข้อง',sens:'disch',auto:true,parts:['p_comp'],causes:['หัววัดเสียหาย','สายขาด','ปลั๊กหลวม'],fix:'ตรวจปลั๊กและสายของเซ็นเซอร์ท่อด้านอัด หรือเปลี่ยนเซ็นเซอร์'},
+ {id:'e06',code:'06',en:'Outlet water temp.',th:'เซ็นเซอร์น้ำออกขัดข้อง',sens:'outlet',auto:true,parts:['p_hx'],causes:['หัววัดเสียหาย','สายขาด','ปลั๊กหลวม'],fix:'ตรวจปลั๊กและสายของเซ็นเซอร์น้ำออก หรือเปลี่ยนเซ็นเซอร์'},
+ {id:'e07',code:'07',en:'Water tank temp.',th:'เซ็นเซอร์อุณหภูมิถังขัดข้อง',sens:'tank',auto:true,parts:['p_tank'],causes:['หัววัดเสียหาย','สายขาด','ปลั๊กหลวม'],fix:'ตรวจปลั๊กและสายของเซ็นเซอร์ถัง หรือเปลี่ยนเซ็นเซอร์'},
+ {id:'e09',code:'09',en:'Return water temp.',th:'เซ็นเซอร์น้ำไหลกลับขัดข้อง',sens:'ret',auto:true,parts:['p_tank'],causes:['หัววัดเสียหาย','สายขาด','ปลั๊กหลวม'],fix:'ตรวจปลั๊กและสายของเซ็นเซอร์น้ำไหลกลับ หรือเปลี่ยนเซ็นเซอร์'},
+ {id:'e16',code:'16',en:'Outlet temp. too high',th:'น้ำออกร้อนเกิน',lock:false,auto:false,locked:true,parts:['p_hx','p_wfilter','p_pump'],causes:['Sensor เสีย','อัตราไหลน้ำไม่พอ'],fix:'ล้างกรอง Y และตรวจอัตราไหลน้ำ (เปิดวาล์วให้สุด)',reset:'หายเองเมื่อซ่อมเสร็จ',autoAfterFix:true},
+ {id:'e17',code:'17',en:'Discharge temp. too high',th:'อุณหภูมิท่อด้านอัดสูงเกิน',locked:true,parts:['p_comp','p_li','p_exv','p_filter'],causes:['หัววัดเสีย','สารทำความเย็นในระบบไม่พอ','Liquid injection ไม่ทำงาน'],fix:'ตรวจรอยรั่วของสารทำความเย็น (หรือเปลี่ยน Sensor)',reset:'ปิด-เปิดไฟใหม่หลังซ่อม'},
+ {id:'e19',code:'19',en:'Water shortage',th:'แจ้งเตือนน้ำขาด',auto:true,level:'lv_none',parts:['p_tank','p_ctrl'],causes:['น้ำประปาไม่เข้า / วาล์วเติมน้ำไม่ทำงาน (สาเหตุที่ตัวจำลองใช้)','ก้านหรือบอร์ดวัดระดับน้ำขัดข้อง','Main board ขัดข้อง'],fix:'ตรวจน้ำประปาและวาล์วเติมน้ำ ถ้าปกติให้เปลี่ยนก้านวัดระดับน้ำ / บอร์ดวัดระดับ / Main board'},
+ {id:'e20',code:'20',en:'Level switch fault',th:'Switch วัดระดับน้ำขัดข้อง (สัญญาณขัดแย้ง)',auto:true,level:'lv_h',parts:['p_tank','p_ctrl'],causes:['ระดับสูงต่อวงจรแต่ระดับต่ำตัดวงจร'],fix:'เปลี่ยนก้านหรือบอร์ดวัดระดับน้ำ'},
+ {id:'e21',code:'21',en:'High pressure',th:'แรงดันสูง',locked:true,parts:['p_hps','p_hx','p_coil','p_comp'],causes:['น้ำไหลไม่พอ','มีอากาศ/ก๊าซปนในระบบน้ำยา','ตะกรันใน HX','น้ำออกร้อนเกิน'],fix:'เช็ก ΔT น้ำเข้า-ออก ปรับการไหล ไล่อากาศ และล้างตะกรัน',reset:'ปิด-เปิดไฟใหม่หลังซ่อม'},
+ {id:'e23',code:'23',en:'Low pressure',th:'แรงดันต่ำ',locked:true,parts:['p_lps','p_lpt','p_exv','p_filter'],causes:['สารทำความเย็นขาด','ระบบน้ำยาอุดตัน','Switch แรงดันต่ำเสีย'],fix:'ตรวจรอยรั่วและตรวจระบบสารทำความเย็น',reset:'ปิด-เปิดไฟใหม่หลังซ่อม'},
+ {id:'e25',code:'25',en:'Compressor over current',th:'กระแส Compressor เกินพิกัด',locked:true,parts:['p_comp','p_ctrl'],causes:['แรงดันอัดสูงเกิน','ตัวตรวจจับกระแสเสีย','Compressor เสีย'],fix:'ตรวจสาเหตุแรงดันสูง ตัวตรวจจับกระแส และ Compressor',reset:'ปิด-เปิดไฟใหม่หลังซ่อม'},
+ {id:'e27',code:'27',en:'Flow switch fault',th:'Flow switch ขัดข้อง',locked:true,parts:['p_flow','p_wfilter','p_pump'],causes:['ปั๊มน้ำเสีย / ไม่หมุน','น้ำไหลไม่พอ','มีอากาศในท่อน้ำ','ปั๊มหมุนกลับทาง','Switch การไหลเสีย'],fix:'เช็กปั๊มน้ำ (ไฟเข้า/มอเตอร์/ใบพัด) วาล์วปิด กรอง Y ตัน ปั๊มหมุนกลับทาง และไล่อากาศ',reset:'ปิด-เปิดไฟใหม่หลังซ่อม'},
+ {id:'e33',code:'33',en:'Communication fault',th:'การสื่อสารขัดข้อง',auto:true,parts:['p_ctrl'],causes:['สายสื่อสารชำรุด','Wired controller เสีย','DIP switch/ตั้งค่า Main board ผิด'],fix:'ซ่อมหรือเปลี่ยนสายสื่อสาร และตรวจ DIP switch'},
+ {id:'e55',code:'55',en:'Phase sequence',th:'ลำดับ Phase ผิดพลาด',auto:true,parts:['p_ctrl'],causes:['ต่อ Phase ผิดหรือขาด','แรงดันเบี่ยงเบนมาก'],fix:'สลับ Phase และตรวจสายไฟ/แรงดันแหล่งจ่าย'},
+ {id:'e77',code:'77',en:'Air temperature too low',th:'อุณหภูมิอากาศต่ำเกิน (ต่ำกว่า −15°C)',auto:true,parts:['p_coil','p_ctrl'],causes:['อากาศภายนอกต่ำกว่าช่วงใช้งานของเครื่อง','เซ็นเซอร์อากาศ (T-amb) อ่านค่าผิด'],fix:'รออากาศอุ่นขึ้น (ระหว่างนี้ใช้ฮีตเตอร์เสริม) และตรวจเซ็นเซอร์อากาศ',reset:'หายเองเมื่ออากาศ ≥ −13°C'},
+ {id:'e150',code:'150',en:'Model parameter not set',th:'ยังไม่ได้ตั้งค่าพารามิเตอร์รุ่น',auto:true,parts:['p_ctrl'],causes:['ไม่ได้ตั้งค่าหรือตั้งค่าพารามิเตอร์ผิด'],fix:'ตั้งค่าพารามิเตอร์รุ่นใหม่ผ่าน Wired controller'}
+];
+const DECOY=['เติมสารทำความเย็นเพิ่มทันที','เปลี่ยน Compressor','ล้างตะกรันคอยล์ครีบท่อด้วยน้ำแรงดันสูงขณะเดินเครื่อง','ปรับ Set ให้สูงขึ้น','ปิดกรอง Y เพื่อเพิ่มแรงดันน้ำ','รีสตาร์ทเครื่องซ้ำๆ จนกว่า Alarm จะหาย','ถอดฝาครอบเครื่องแล้วเดินเครื่องต่อ','เพิ่มความเร็วพัดลม'];
+const SENSOR_LABEL={tank:'Water tank',outlet:'Outlet water',ret:'Return water',supply:'Water supply',amb:'Ambient',coil:'Evap. coil',disch:'Discharge',suct:'Suction'};
+const faultById=id=>FAULTS.find(f=>f.id===id);
+const sensBad=k=>S.faults.some(f=>f.sens===k&&!f.fixed);
+const val=k=>sensBad(k)?'---':(k==='tank'?S.tank+S.P.A02:S[k]).toFixed(1);
+const tankM=()=>S.tank+S.P.A02; // ค่า Tank ที่ตัวควบคุมอ่าน (รวมการปรับแก้ A02)
+
+/* ---------- logging / toast ---------- */
+function log(t){const d=document.createElement('div');d.textContent=`${new Date().toLocaleTimeString('th-TH')}  ${t}`;$('#log').prepend(d);while($('#log').children.length>40)$('#log').lastChild.remove()}
+let toastT;function toast(t){$('#toast').textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').textContent='',3500);log(t)}
+let beepCtx;function beep(){if(MUTE)return;try{beepCtx=beepCtx||new (window.AudioContext||window.webkitAudioContext)();const o=beepCtx.createOscillator(),g=beepCtx.createGain();o.frequency.value=1800;g.gain.value=.05;o.connect(g);g.connect(beepCtx.destination);o.start();o.stop(beepCtx.currentTime+.06)}catch(e){}}
+
+/* ---------- LCD helpers ---------- */
+const W=22;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const ctr=(t,raw)=>{const n=(raw??t).length;const sp=Math.max(0,Math.floor((W-n)/2));return ' '.repeat(sp)+t};
+const lr=(l,r)=>{const sp=Math.max(1,W-l.length-r.length);return esc(l)+' '.repeat(sp)+esc(r)};
+const inv=t=>`<span class="inv">${esc(t)}</span>`;
+let BLINK=true;
+function degC(v){return v+'°C'}
+
+
+/* ---------- Set Parm: พารามิเตอร์ A/B/C/D (รหัสและชื่อจากไฟล์ Communication Protocol -R1 · ค่า/ช่วงที่มาจากรูปหรือไฟล์ระบุใน src) ---------- */
+const PDEF={};
+const pd=(c,o)=>{PDEF[c]=o};
+pd('A01',{v:3,min:2,max:20,u:'°C',en:'Temperature difference of compressor start-stop',th:'ผลต่างอุณหภูมิเริ่ม-หยุด Compressor — ตัวจำลองใช้จริง: Compressor หยุดเมื่อน้ำไหลกลับ (Return) ถึง Set และเริ่มใหม่เมื่อ Return ≤ Set − A01 (ไฟล์ Logic Controls ข้อ 7: hysteresis 3°C)',src:'ค่า 3°C จากรูปเครื่องจริง · ช่วง 2–20 จากไฟล์ Protocol'});
+pd('A02',{v:0,min:-10,max:10,u:'°C',en:'Water tank temperature correction',th:'ปรับแก้ค่าอุณหภูมิถัง (บวก/ลบจากค่าที่วัดได้) — ตัวจำลองใช้จริงกับค่า Tank ที่แสดงและใช้ควบคุม',src:'ค่า 0 จากรูปเครื่องจริง · ช่วง −10…10 เป็นค่าสมมติ'});
+pd('A03',{v:5,min:-10,max:40,u:'°C',en:'Auxiliary electrical heater automatic start',th:'อุณหภูมิอากาศที่ฮีตเตอร์ไฟฟ้าเสริมเริ่มทำงานเอง (เมื่ออากาศ ≤ ค่านี้ และเครื่องต้องการให้ความร้อน)',src:'ค่า 5°C จากรูปเครื่องจริง · ช่วง −10–40 จากไฟล์ Protocol'});
+pd('A04',{v:30,min:0,max:60,u:'°C',en:'Min.temperature of return water',th:'อุณหภูมิน้ำไหลกลับต่ำสุด (ตัวจำลองเก็บค่าไว้ ไม่ได้ใช้ควบคุม)',src:'ค่าและช่วงเป็นค่าสมมติ'});
+pd('A05',{v:0,min:0,max:1,u:'',en:'Electrical heater for water supply error',th:'ใช้ฮีตเตอร์ไฟฟ้าเมื่อเซ็นเซอร์น้ำจ่ายขัดข้อง (0 = ไม่ใช้, 1 = ใช้) — ตัวจำลองเก็บค่าไว้ ไม่ได้ใช้ควบคุม',src:'ความหมายของค่า 0/1 และค่าเริ่มต้นเป็นค่าสมมติ'});
+pd('A06',{v:3,min:-10,max:20,u:'°C',en:'Chassis heating on air temperature',th:'อุณหภูมิอากาศที่เริ่มทำความร้อนแชสซี (Chassis H ใน SW output จะ On เมื่ออากาศ ≤ ค่านี้)',src:'ค่าและช่วงเป็นค่าสมมติ'});
+pd('A07',{v:30,min:10,max:60,u:'min',en:'Chassis belt running time',th:'เวลาเดินของการทำความร้อนแชสซี/สายพาน (ตัวจำลองเก็บค่าไว้ ไม่ได้ใช้ควบคุม)',src:'ช่วง 10–60 นาที อ้างอิงทะเบียน 60 ในไฟล์ Protocol (อาจเป็นคนละพารามิเตอร์) · ค่าเริ่มต้นสมมติ'});
+pd('A08',{v:40,min:20,max:60,u:'°C',en:'Bypass valve set temperature',th:'อุณหภูมิตั้งวาล์วบายพาส (ตัวจำลองเก็บค่าไว้ ไม่ได้ใช้ควบคุม)',src:'ค่าและช่วงเป็นค่าสมมติ'});
+pd('B01',{v:0,min:0,max:2,u:'',en:'Filling water control mode',th:'โหมดเติมน้ำ: 0 = ตามระดับน้ำ · 1 = ตามอุณหภูมิ · 2 = ตามเวลา (วาล์วเติมน้ำ = Filling water ใน SW output)',src:'ความหมาย 0/1/2 และช่วงจากไฟล์ Protocol · ค่าเริ่มต้น 0 สมมติ'});
+pd('B02',{v:45,min:30,max:55,u:'°C',en:'Temperature of filling water start',th:'อุณหภูมิเริ่มเปิดวาล์วเติมน้ำ (ใช้เมื่อ B01 = 1: เปิดเมื่อ Tank ≥ ค่านี้)',src:'ค่า 45°C จากรูปเครื่องจริง · ช่วง 30–55 จากไฟล์ Protocol'});
+pd('B03',{v:4,min:2,max:10,u:'°C',en:'Filling water temperature difference',th:'ผลต่างอุณหภูมิเปิด-ปิดวาล์วเติมน้ำ (ปิดเมื่อ Tank ≤ B02 − B03)',src:'ค่า 4°C จากรูปเครื่องจริง · ช่วง 2–10 จากไฟล์ Protocol'});
+pd('C01',{v:0,min:0,max:1,u:'',en:'Return water control mode',th:'โหมดน้ำไหลกลับ: 0 = สำรอง (ไม่ใช้) · 1 = ตามผลต่างอุณหภูมิ (วาล์ว = Return water ใน SW output)',src:'ความหมายและช่วงจากไฟล์ Protocol · ค่าเริ่มต้น 0 สมมติ (SW output ในรูป Return water = Off)'});
+pd('C02',{v:40,min:30,max:50,u:'°C',en:'Temperature of return water start',th:'อุณหภูมิน้ำไหลกลับที่เริ่มเปิดวาล์ว (ใช้เมื่อ C01 = 1: เปิดเมื่อ Return ≤ ค่านี้)',src:'ช่วง 30–50 จากไฟล์ Protocol · ค่าเริ่มต้นสมมติ'});
+pd('C03',{v:5,min:3,max:20,u:'°C',en:'Temperature difference of return water start-stop',th:'ผลต่างอุณหภูมิเปิด-ปิดวาล์วน้ำไหลกลับ (ปิดเมื่อ Return ≥ C02 + C03)',src:'ช่วง 3–20 จากไฟล์ Protocol · ค่าเริ่มต้นสมมติ'});
+for(const [pre,nm,t] of [['B','Filling water','เติมน้ำ'],['C','Return water','น้ำไหลกลับ']]){
+  for(let n=1;n<=3;n++){const b=4+(n-1)*4;
+    const mk=(k,en,u,mxv,th)=>pd(pre+pad2(b+k),{v:0,min:0,max:mxv,u,en:`${nm} ${en} ${n}`,th:`${th} ช่วงที่ ${n}${pre==='B'?' (ใช้เมื่อ B01 = 2)':''}`,src:pre==='B'&&n===1&&k===0?'ค่า 0 h จากรูปเครื่องจริง · ที่เหลือสมมติเป็น 0':'ชื่อจากไฟล์ Protocol · ค่าเริ่มต้น 0 สมมติ (ตัวจำลองไม่ใช้ช่วงเวลาของน้ำไหลกลับ)'});
+    mk(0,'start hours','h',23,`ชั่วโมงเริ่ม${t}`);mk(1,'start minutes','min',59,`นาทีเริ่ม${t}`);mk(2,'ending hours','h',23,`ชั่วโมงสิ้นสุด${t}`);mk(3,'ending minutes','min',59,`นาทีสิ้นสุด${t}`);
+  }
+}
+pd('D01',{v:1,min:0,max:1,u:'',en:'Installation way of water pump',th:'0 = ทั้ง Main และ Sub มีปั๊ม · 1 = เฉพาะ Main (ตัวจำลองเก็บค่าไว้)',src:'ความหมายจากไฟล์ Protocol · ค่าเริ่มต้นสมมติ'});
+pd('D02',{v:0,min:0,max:1,u:'',en:'Linkage control mode',th:'ควบคุมแบบเชื่อมโยง 0 = ไม่ใช้ · 1 = ใช้ (SW input: Linkage SW แสดงตามค่านี้)',src:'ความหมายจากไฟล์ Protocol · ค่าเริ่มต้นสมมติ'});
+pd('D03',{v:1,min:0,max:1,u:'',en:'Installation way of electric heater',th:'0 = ติดบนท่อ · 1 = ติดในถังน้ำ (ตัวจำลองเก็บค่าไว้)',src:'ความหมายจากไฟล์ Protocol · ค่าเริ่มต้นสมมติ'});
+pd('D04',{v:0,min:0,max:3,u:'',en:'Number of systems',th:'0 = 1 ระบบ · 1 = 2 ระบบ · 2 = 3 ระบบ · 3 = 4 ระบบ (ตัวจำลองมี 1 ระบบ)',src:'ความหมายจากไฟล์ Protocol · ค่าเริ่มต้นสมมติ'});
+pd('D05',{v:1,min:1,max:247,u:'',en:'From the station base address',th:'ที่อยู่เริ่มต้นของเครื่องลูก (สถานีรอง) สำหรับการสื่อสาร (ตัวจำลองเก็บค่าไว้)',src:'ช่วงและค่าเริ่มต้นสมมติ'});
+const PGROUPS=[
+ {name:'Running',title:'Running',items:['A01','A02','A03','A04','A05','A06','A07','A08']},
+ {name:'Filling water',title:'Mod-Filling water',items:Array.from({length:15},(_,i)=>'B'+pad2(i+1))},
+ {name:'Return water',title:'Mod-Return water',items:Array.from({length:15},(_,i)=>'C'+pad2(i+1))},
+ {name:'Engineering',title:'Engineering',items:['D01','D02','D03','D04','D05']}];
+const fmtP=(c,v)=>{const u=PDEF[c].u;return u==='°C'?v+'°C':u?v+' '+u:String(v)};
+
+/* ---------- screens ---------- */
+const SC={};
+const LISTS={
+  menu:['Unit status','Set Parm','Running info','Pw MGT'],
+  ustatus:['Measured data','Switch input','Switch output','EXV opening'],
+  parmmenu:['Running','Filling water','Return water','Engineering'],
+  pw:['User pw','Engineer pw','System pw','Factory pw']
+};
+/* รูปแบบเมนูตามรูปเครื่องจริง (B-M): ลูกศรชี้รายการที่เลือก ข้อความเยื้องเข้ามา */
+function listRows(items,idx){
+  const top=clamp(idx-3,0,Math.max(0,items.length-4));
+  return [0,1,2,3].map(i=>{const j=top+i;if(j>=items.length)return '';return '   '+(j===idx?'→':' ')+' '+esc(items[j])});
+}
+function go(screen,extra){UI={screen,idx:0,scroll:0,...(extra||{})};UI.t=Date.now()}
+
+SC.welcome={render:()=>['',esc(ctr('Welcome')),esc(ctr('Heat Pump')),''],key(){} };
+SC.main={
+  render(){
+    const tankV=sensBad('tank')?'---':tankM().toFixed(1);
+    const dateRow=esc(ctr(`${fmtDate(S.clock)} ${fmtTime(S.clock)}`)).replace(/(\d\d):(\d\d)$/,(m,a,b)=>`${a}<span style="opacity:${BLINK?1:0}">:</span>${b}`);
+    const mid=S.faults.length?`<span class="bl">ERROR</span>`:S.df==='on'?'DF':S.df==='pending'?'<span class="bl">DF</span>':S.antf?'Antf':'';
+    const st=!S.power?'T.OFF':S.comp?'Run':'T.ON';
+    const left='Hot';
+    const midLen=S.faults.length?5:S.df!=='off'?2:S.antf?4:0;
+    const row4=esc(left)+' '.repeat(Math.max(1,W-left.length-st.length-midLen-2))+mid+'  '+esc(st);
+    return [dateRow,esc(ctr(`Tank: ${tankV}${degC('')}`)),esc(ctr(`Set:  ${S.setT.toFixed(1)}${degC('')}`)),row4];
+  },
+  key(k,long){
+    if((k==='lt'||k==='rt')){ if(long){S.lock=true;toast('ล็อกปุ่มแล้ว (ปลดล็อก: กดลูกศรซ้ายและขวาพร้อมกันค้าง 3 วินาที)');return}
+      if(k==='lt'){go('faulthist')}else{go('curfault')};return}
+    if(long&&k!=='df'&&k!=='heat'&&k!=='clock')return;
+    switch(k){
+      case 'up':case 'dn':{const nv=S.setT+(k==='up'?1:-1);
+        if(nv>S.maxSet){S.limitHit=true;toast(`ตั้งได้สูงสุด ${S.maxSet}°C สำหรับรุ่น ${MODELS[S.model].name}`)}
+        else if(nv<S.minSet){toast(`ตั้งได้ต่ำสุด ${S.minSet}°C (ค่าจำลอง)`)}
+        else{S.setT=nv;S.limitHit=false}break}
+      case 'M':go('menu');break;
+      case 'S':USFROM='main';go('ustatus');break;
+      case 'pow':togglePower();break;
+      case 'df':if(long)toggleDefrost();break;
+      case 'heat':if(long)toggleHeater();break;
+      case 'clock':if(long){const t=JSON.parse(JSON.stringify(S.timers));go('timerset',{list:t,p:0,f:0})}
+                   else{const d=new Date(S.clock);go('timeset',{y:d.getFullYear(),mo:d.getMonth()+1,d:d.getDate(),h:d.getHours(),mi:d.getMinutes(),f:0})}break;
+    }
+  }
+};
+function listScreen(name,{title,onEnter,back='main'}){
+  SC[name]={render(){const items=LISTS[name];return listRows(items,UI.idx)},
+    key(k,long){if(long)return;
+      const n=LISTS[name].length;
+      if(k==='up')UI.idx=(UI.idx+n-1)%n;else if(k==='dn')UI.idx=(UI.idx+1)%n;
+      else if(k==='S')onEnter(UI.idx);else if(k==='M')go(back)}};
+}
+let USFROM='main',MIDX=0,USIDX=0;
+const PARMPWS=['0000','1323'];let PWLVL=0; // 0000 = ระดับผู้ใช้ (เข้า Engineering ไม่ได้) · 1323 = ระดับช่าง (เข้าได้ทุกกลุ่ม) // รหัสผ่านที่ผู้ใช้ยืนยันว่าเข้า Set Parm ได้
+const goMenu=()=>go('menu',{idx:MIDX});
+listScreen('ustatus',{onEnter:i=>{USIDX=i;go(['meas','swin','swout','exv'][i])},back:'menu'});
+SC.ustatus.key=((o)=>function(k,l){if(l)return;if(k==='M'){USFROM==='menu'?goMenu():go('main');return}o.call(this,k,l)})(SC.ustatus.key);
+listScreen('menu',{onEnter:i=>{MIDX=i;[()=>{USFROM='menu';go('ustatus')},()=>go('pwentry',{digits:[0,0,0,0],f:0,msg:'',back:'menu',next:'parmmenu'}),()=>go('opinfo'),()=>go('pwmenu')][i]()}});
+SC.pwmenu={render:()=>listRows(LISTS.pw,UI.idx),key(k,long){if(long)return;const n=4;
+  if(k==='up')UI.idx=(UI.idx+n-1)%n;else if(k==='dn')UI.idx=(UI.idx+1)%n;else if(k==='M')goMenu();
+  else if(k==='S')go('pwentry',{digits:[0,0,0,0],f:0,msg:'',back:'pwmenu',pidx:UI.idx})}};
+/* หน้าใส่รหัสผ่าน: ข้อความ "Enter your pw :" ตามรูปเครื่องจริง */
+SC.pwentry={render(){const d=UI.digits.map((v,i)=>i===UI.f?inv(String(v)):String(v)).join(' ');
+  return ['',esc(ctr('Enter your pw :')),' '.repeat(Math.floor((W-7)/2))+d,UI.msg?esc(ctr(UI.msg)):'']},
+  key(k,long){if(long)return;
+   if(k==='lt')UI.f=(UI.f+3)%4;else if(k==='rt')UI.f=(UI.f+1)%4;
+   else if(k==='up')UI.digits[UI.f]=(UI.digits[UI.f]+1)%10;else if(k==='dn')UI.digits[UI.f]=(UI.digits[UI.f]+9)%10;
+   else if(k==='S'){if(UI.next==='parmmenu'){if(PARMPWS.includes(UI.digits.join(''))){PWLVL=UI.digits.join('')==='1323'?1:0;go('parmmenu',{idx:0})}else UI.msg='Pw error'}else UI.msg='No access (demo)'}
+   else if(k==='M'){UI.back==='menu'?goMenu():go('pwmenu',{idx:UI.pidx||0})}}};
+/* เมนูย่อยของ Set Parm ตามรูปเครื่องจริง: Running / Filling water / Return water / Engineering */
+listScreen('parmmenu',{onEnter:i=>{if(i===3&&PWLVL<1)go('noacc');else go('parm',{g:i,idx:0,scroll:0,edit:false})},back:'menu'});
+SC.noacc={render:()=>['',esc(ctr('Engineering')),esc(ctr('No access')),''],key(k,long){if(long)return;if(k==='M'||k==='S')go('parmmenu',{idx:3})}};
+SC.parmmenu.key=((o)=>function(k,l){if(l)return;if(k==='M'){goMenu();return}o.call(this,k,l)})(SC.parmmenu.key);
+/* หน้าพารามิเตอร์: แถวที่เลือกแสดงย้อนสี (ป้ายและค่าแยกบล็อก) ตามรูป · แก้ไข: S → ค่ากะพริบ → ▲▼ ปรับ → S บันทึกแล้วไปตัวถัดไป · M ยกเลิก (คู่มือข้อ 4b) */
+SC.parm={render(){const g=PGROUPS[UI.g],n=g.items.length;
+    if(UI.idx<UI.scroll)UI.scroll=UI.idx;if(UI.idx>UI.scroll+2)UI.scroll=UI.idx-2;
+    const rows=[0,1,2].map(i=>{const j=UI.scroll+i;if(j>=n)return '';const c=g.items[j];
+      const v=fmtP(c,j===UI.idx&&UI.edit?UI.tmp:S.P[c]);
+      if(j!==UI.idx)return lr(c,v);
+      const lab=c+' '.repeat(15-c.length),val=' '.repeat(Math.max(0,6-v.length))+v;
+      return `<span class="inv">${esc(lab)}</span> <span class="inv${UI.edit?' bl':''}">${esc(val)}</span>`});
+    return [esc(ctr(g.title)),...rows]},
+  key(k,long){if(long)return;const g=PGROUPS[UI.g],n=g.items.length,c=g.items[UI.idx],d=PDEF[c];
+    if(!UI.edit){
+      if(k==='up')UI.idx=(UI.idx+n-1)%n;else if(k==='dn')UI.idx=(UI.idx+1)%n;
+      else if(k==='S'){UI.edit=true;UI.tmp=S.P[c]}
+      else if(k==='M')go('parmmenu',{idx:UI.g});
+    }else{
+      if(k==='up')UI.tmp=Math.min(d.max,UI.tmp+1);else if(k==='dn')UI.tmp=Math.max(d.min,UI.tmp-1);
+      else if(k==='S'){S.P[c]=UI.tmp;UI.edit=false;UI.saved=c;if(UI.idx<n-1)UI.idx++;toast(`บันทึก ${c} = ${fmtP(c,S.P[c])}`)}
+      else if(k==='M'){UI.edit=false}
+    }}};
+/* หน้า Data / SW input / SW output: Unit status เปิดเข้าหน้า Data โดยตรง กด ◄ ► สั้นเพื่อสลับหน้า (ตามที่ผู้ใช้กำหนด) */
+function pageScreen(name,title,rowsFn,tail){
+  SC[name]={rows:rowsFn,render(){const r=rowsFn();return [esc(ctr(title)),...[0,1,2].map(i=>{const x=r[UI.scroll+i];return x?lr(x[0],x[1]):''})]},
+    key(k,long){if(long)return;const n=rowsFn().length,mxs=Math.max(0,n-tail);
+      if(k==='up')UI.scroll=Math.max(0,UI.scroll-1);else if(k==='dn')UI.scroll=Math.min(mxs,UI.scroll+1);
+      else if(k==='M'){go('ustatus',{idx:USIDX})}}}
+}
+/* 01Mod data: ลำดับรายการและชื่อตามรูปเครื่องจริง u1–u11 (13 รายการ เลื่อนทีละ 1 แถว) */
+/* ตารางความดันอิ่มตัว (kPa absolute) ของสารทำความเย็น — ใช้แปลง อุณหภูมิระเหย ↔ แรงดันด้านต่ำ ตามชนิดสาร */
+const SATTAB={R410A:[[-40,175],[-30,271],[-20,400],[-10,573],[0,798],[10,1086],[20,1445],[30,1885],[40,2419],[50,3065]],
+  R134A:[[-40,51.2],[-30,84.4],[-20,132.7],[-10,200.6],[0,292.8],[10,414.6],[20,571.7],[30,770.2],[40,1016.6],[50,1318.1]]};
+function satKPa(T){const t=SATTAB[S.model];let i=0;while(i<t.length-2&&T>t[i+1][0])i++;const [t0,p0]=t[i],[t1,p1]=t[i+1];
+  return Math.exp(Math.log(p0)+(Math.log(p1)-Math.log(p0))*(T-t0)/(t1-t0))-101.3} // gauge kPa
+function satT(Pg){const t=SATTAB[S.model],pa=Math.max(1,Pg+101.3);let i=0;while(i<t.length-2&&pa>t[i+1][1])i++;const [t0,p0]=t[i],[t1,p1]=t[i+1];
+  return t0+(t1-t0)*(Math.log(pa)-Math.log(p0))/(Math.log(p1)-Math.log(p0))}
+const EXV_MAX=500,EXV_MIN=40,SH_TGT=11;
+pageScreen('meas','Measured data',()=>{
+  const t=k=>{const v=val(k);return v==='---'?v:v+'°C'};
+  const bad=sensBad('suct')||sensBad('coil');
+  const lp=Math.round(satKPa(S.evap)),evT=satT(lp); // แรงดันจาก LP transducer → อุณหภูมิระเหยตามชนิดสารทำความเย็น
+  return [['AIR',t('amb')],['Outlet water',t('outlet')],['Water tank',t('tank')],['Return water',t('ret')],['Water supply',t('supply')],
+    ['1#fin',t('coil')],['1#Suction',t('suct')],['1#Exhaust',t('disch')],['1#Y1','99°C'],['1# aux fin','0.0°C'],
+    ['1#Evaporating',sensBad('suct')?'---':evT.toFixed(1)+'°C'],['1#Comp Curr',(S.comp?16+(S.tank-44)*.15:0).toFixed(1)+' A'],['1#Low prs',sensBad('suct')?'---':lp+'kP'],['1#EXV',S.exv+' P']]},3);
+/* 01Mod-SW output: 11 รายการและลำดับตามรูปเครื่องจริง · สถานะผูกกับการทำงานของเครื่อง */
+const oo=b=>b?'On':'Off';
+pageScreen('swout','Switch output',()=>[['1#Compressor',oo(S.comp)],['1#4WV',oo(S.df==='on')],['1#Spr V',oo(S.liV)],['Pump',oo(S.pump)],['Filling water',oo(S.fill)],['Return water',oo(S.retV)],['EHeater',oo(S.heatOn)],['Alarm',oo(S.faults.length>0)],['Fan',oo(S.fan)],['Crank H',oo(S.crankH)],['Chassis H',oo(S.chassisH)]],2);
+/* 01Mod-SW input: ไม่มีรูปอ้างอิง — ชื่อรายการสร้างจากรายการสวิตช์ในไฟล์ Protocol · On = หน้าสัมผัสปิด (ปกติ) */
+const hasF=id=>S.faults.some(f=>f.id===id&&!f.fixed);
+pageScreen('swin','Switch input',()=>{const hi=hiSwOn(),lo=loSwOn();
+  return [['1#Low P SW',oo(!hasF('e23'))],['1#High P SW',oo(!hasF('e21'))],['1#Overcurrent',oo(!hasF('e25'))],['1#Exh protect',oo(!hasF('e17'))],['Flow switch',oo(fsOn())],['Water P SW','On'],['Phase seq.',oo(!hasF('e55'))],['Low level',oo(lo)],['High level',oo(hi)],['Linkage SW',oo(S.P.D02===1)]]},2);
+/* EXV opening: ควบคุม Superheat = Suction − Evaporating ให้ได้ 11 K · Max 500 P */
+pageScreen('exv','EXV opening',()=>[['1#EXV',S.exv+' P'],['1#Superheat',(S.comp?(S.suct-satT(Math.round(satKPa(S.evap)))):0).toFixed(1)+'K'],['SH target',SH_TGT.toFixed(1)+'K'],['Max',EXV_MAX+' P']],3);
+function simpleList(name,title,rowsFn){SC[name]={render(){const r=rowsFn();return [esc(ctr(title)),...[0,1,2].map(i=>{const x=r[UI.scroll+i];return x?lr(x[0],x[1]):''})]},
+  key(k,long){if(long)return;const n=rowsFn().length;if(k==='up')UI.scroll=Math.max(0,UI.scroll-1);else if(k==='dn')UI.scroll=Math.max(0,Math.min(n-3,UI.scroll+1));else if(k==='M')goMenu()}}}
+simpleList('opinfo','Running info',()=>[['Run time',`${Math.floor(S.runSec/3600)}h ${pad2(Math.floor(S.runSec/60)%60)}m`],['Comp. starts',String(S.starts)],['Fault count',String(S.hist.length)]]);
+SC.opinfo.key=((o)=>function(k,l){if(l)return;if(k==='M'){goMenu();return}o.call(this,k,l)})(SC.opinfo.key);
+SC.timeset={render(){const f=['y','mo','d','h','mi'];const t=(i,txt)=>UI.f===i?inv(txt):esc(txt);
+  return [esc(ctr('Time setting')),`      ${t(0,String(UI.y))}/${t(1,pad2(UI.mo))}/${t(2,pad2(UI.d))}`,`        ${t(3,pad2(UI.h))}:${t(4,pad2(UI.mi))}`,'']},
+  key(k,long){if(long)return;const f=['y','mo','d','h','mi'];
+    if(k==='lt')UI.f=(UI.f+4)%5;else if(k==='rt')UI.f=(UI.f+1)%5;
+    else if(k==='up'||k==='dn'){const dl=k==='up'?1:-1,fk=f[UI.f];const lim={y:[2000,2099],mo:[1,12],d:[1,31],h:[0,23],mi:[0,59]}[fk];
+      let v=UI[fk]+dl;if(v>lim[1])v=lim[0];if(v<lim[0])v=lim[1];UI[fk]=v;
+      const dim=new Date(UI.y,UI.mo,0).getDate();if(UI.d>dim)UI.d=dim;UI.edited=true}
+    else if(k==='S'){S.clock=new Date(UI.y,UI.mo-1,UI.d,UI.h,UI.mi,0).getTime();S.lastMin=-1;toast('บันทึกเวลาแล้ว');go('main')}
+    else if(k==='M'){go('main')}}};
+SC.timerset={render(){const p=UI.list[UI.p];const t=(i,txt)=>UI.f===i?inv(txt):esc(txt);
+  return [esc(ctr(`Timer ${UI.p+1}/3`)),`On    ${t(0,pad2(p.onH))}:${t(1,pad2(p.onM))}`,`Off   ${t(2,pad2(p.offH))}:${t(3,pad2(p.offM))}`,`Temp  ${t(4,p.temp.toFixed(1))}°C`]},
+  key(k,long){if(long)return;const p=UI.list[UI.p];
+    if(k==='lt')UI.f=(UI.f+4)%5;else if(k==='rt')UI.f=(UI.f+1)%5;
+    else if(k==='up'||k==='dn'){const d=k==='up'?1:-1;
+      const fld=['onH','onM','offH','offM','temp'][UI.f];
+      if(fld==='temp')p.temp=clamp(p.temp+d,S.minSet,S.maxSet);
+      else{const mx=fld.endsWith('H')?23:59;let v=p[fld]+d;if(v>mx)v=0;if(v<0)v=mx;p[fld]=v}UI.edited=true}
+    else if(k==='clock'){UI.p=(UI.p+1)%3;UI.f=0;UI.switched=true}
+    else if(k==='S'){S.timers=JSON.parse(JSON.stringify(UI.list));S.lastMin=-1;toast('บันทึกการตั้งเวลาแล้ว');go('main')}
+    else if(k==='M'){go('main')}}};
+SC.faulthist={render(){const h=S.hist;if(!h.length)return [esc(ctr('Fault history')),esc(ctr('No record')),'',''];
+    return [esc(ctr('Fault history')),...[0,1,2].map(i=>{const x=h[UI.scroll+i];return x?esc(`${UI.scroll+i+1}. Error ${x.code}  ${x.time}`):''})]},
+  key(k,long){if(long)return;if(k==='up')UI.scroll=Math.max(0,UI.scroll-1);else if(k==='dn')UI.scroll=Math.max(0,Math.min(S.hist.length-3,UI.scroll+1));else if(k==='M'||k==='lt')go('main')}};
+SC.curfault={render(){const f=S.faults;if(!f.length)return ['',esc(ctr('No fault')),'',''];
+    const x=f[Math.min(UI.scroll,f.length-1)];return [esc(ctr(`Current fault ${Math.min(UI.scroll,f.length-1)+1}/${f.length}`)),esc(ctr('Error '+x.code)),esc(ctr(x.en.slice(0,W))),x.fixed?esc(ctr('(fixed - cycle power)')):'']},
+  key(k,long){if(long)return;if(k==='up')UI.scroll=Math.max(0,UI.scroll-1);else if(k==='dn')UI.scroll=Math.min(Math.max(0,S.faults.length-1),UI.scroll+1);else if(k==='M'||k==='rt')go('main')}};
+
+/* ---------- LCD render ---------- */
+let lastLcd='';
+function renderLCD(){
+  const sc=SC[UI.screen];const rows=sc.render();
+  const html=rows.join('|')+BLINK+S.lock+S.heatOn+S.tmr+S.level+UI.screen;
+  const main=UI.screen==='main';
+  $$('#icLock').forEach(e=>e.classList.toggle('on',main&&S.lock));
+  $('#icTimer').classList.toggle('on',main&&S.tmr);
+  $('#icHeater').classList.toggle('on',main&&S.heatOn);
+  $('#icLvl').classList.toggle('on',main);
+  $('#icLvl').src=IMG[S.level];
+  if(html===lastLcd)return;lastLcd=html;
+  $$('#lcd .lrow').forEach((el,i)=>el.innerHTML=rows[i]||'');
+}
+
+/* ---------- actions ---------- */
+function alarmSound(){if(MUTE)return;try{beepCtx=beepCtx||new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(t=>{const o=beepCtx.createOscillator(),g=beepCtx.createGain();o.frequency.value=2400;g.gain.value=.05;o.connect(g);g.connect(beepCtx.destination);o.start(beepCtx.currentTime+t);o.stop(beepCtx.currentTime+t+.2)})}catch(e){}}
+let lastAB='';
+function renderAlarmBar(){const b=$('#alarmBar');const f=S.faults;const key=f.map(x=>x.id+x.fixed).join(',');if(key===lastAB)return;lastAB=key;
+  b.classList.toggle('show',f.length>0);
+  b.innerHTML=f.length?`ALARM — ${f.map(x=>'Error '+x.code).join(', ')}<small>${f.map(x=>x.th).join(' · ')} — กด ▷ ที่หน้าหลักเพื่อดูรายละเอียด หรือดูแท็บ "แก้ปัญหา"</small>`:''}
+function clearAlarms(){S.faults=[];S.flow=1;S.pumpFail=false;S.supplyOff=false;S.draw=false;S.loStuck=false;S.hiStuck=false;S.wl=Math.max(S.wl,60);fixOrder={};renderFault();renderSimPanel();toast('ล้าง Alarm ทั้งหมด')}
+function renderSimPanel(){const p=$('#simPanel');if(!p)return;
+  const opts=FAULTS.map(f=>`<option value="${f.id}">Error ${f.code} — ${f.th}</option>`).join('');
+  const sel=p.querySelector('#alSel')?p.querySelector('#alSel').value:'e19';
+  p.innerHTML=`<div><h4>ระดับน้ำในถัง (Level switch)</h4>
+    <div class="lvbar"><i id="lvI"></i><u style="left:${LV_LO}%"></u><u style="left:${LV_HI}%"></u></div>
+    <div class="swst" id="swSt"></div>
+    <button class="btn alt ${S.draw?'on':''}" onclick="S.draw=!S.draw;renderSimPanel();emit({k:'panel'})">${S.draw?'ปิดก๊อกน้ำร้อน':'เปิดก๊อกใช้น้ำร้อน'}</button>
+    <button class="btn alt ${S.supplyOff?'on':''}" onclick="S.supplyOff=!S.supplyOff;renderSimPanel();emit({k:'panel'})">${S.supplyOff?'เปิดน้ำประปา':'ปิดน้ำประปา (น้ำไม่เข้า)'}</button></div>
+   <div><h4>จำลอง Alarm</h4>
+    <select id="alSel">${opts}</select><br>
+    <button class="btn red" onclick="injectFault($('#alSel').value);emit({k:'panel'})">สร้าง Alarm</button>
+    <button class="btn alt" onclick="clearAlarms();emit({k:'panel'})">ล้าง Alarm ทั้งหมด</button>
+    <div class="swst">Error 19/20 จำลองจากสาเหตุจริง (น้ำไม่เข้า / สวิตช์ระดับต่ำค้าง) แล้วระบบตรวจพบเอง</div></div>
+   <div style="grid-column:1/-1"><h4>ปรับอุณหภูมิด้วยบาร์เลื่อน — การป้องกันทำงานตามค่าที่ตั้ง</h4>
+    ${tSlider('D','Discharge',20,140,'LI เปิด &gt;110 · ปิด &lt;100 · ตัด Compressor &gt;125 · เริ่มใหม่ &lt;85',[85,100,110,125])}
+    ${tSlider('A','Ambient',-20,45,'&lt;−15 Alarm (Error 77) · &lt;3 Antifreeze · ≤A03 ฮีตเตอร์เสริม · ≤A06 Chassis H · Fin ≈ Ambient −13 ขณะเดิน',[-15,3])}
+    ${tSlider('F','Fin',-20,30,'&lt;−1 สะสมน้ำแข็ง (45 นาที → Defrost) · ≥12 จบ Defrost',[-1,12])}</div>
+   <div style="grid-column:1/-1"><h4>จำลองการป้องกันตามไฟล์ Logic Controls</h4>
+    <button class="btn alt ${S.dischAdd===35?'on':''}" onclick="simDisch(35)">Discharge สูง (&gt;110°C → Liquid injection)</button>
+    <button class="btn alt ${S.dischAdd===75?'on':''}" onclick="simDisch(75)">Discharge สูงมาก (&gt;125°C → ตัด Compressor)</button>
+    <button class="btn alt" onclick="simDisch(0)">Discharge ปกติ</button>
+    <button class="btn alt" onclick="simCold()">อากาศ 1°C + น้ำในระบบ 10°C (Antifreeze)</button>
+    <button class="btn alt" onclick="simFrost()">อากาศ 5°C + น้ำแข็งเกาะครบ 45 นาที (Defrost)</button>
+    <button class="btn alt ${S.pumpFail?'on':''}" onclick="simPump()">${S.pumpFail?'ซ่อมปั๊มน้ำ':'ปั๊มน้ำเสีย (FS ไม่ทำงาน)'}</button>
+    <button class="btn alt ${S.lvBypass?'on':''}" onclick="S.lvBypass=!S.lvBypass;renderSimPanel();toast(S.lvBypass?'ไม่ติดตั้ง Level sensor — ลัดวงจร 2 ขั้วที่ Terminal (สวิตช์อ่านเป็นทำงานตลอด)':'ติดตั้ง Level sensor')">${S.lvBypass?'ติดตั้ง Level sensor':'ไม่ติดตั้ง Level sensor (ลัดขั้ว)'}</button>
+    <div class="swst" id="dpSt"></div></div>`;
+  p.querySelector('#alSel').value=sel;updSimPanel()}
+function tSlider(id,name,mn,mx,hint,marks){const isA=id==='A',ov=isA?true:S['ov'+id]!=null;
+  const m=marks.map(v=>`<u style="left:${(v-mn)/(mx-mn)*100}%" title="${v}°C"></u>`).join('');
+  return `<div class="tsl"><span class="tn">${name}</span><div class="tr"><input type="range" id="sl${id}" min="${mn}" max="${mx}" step="1" oninput="slSet('${id}',+this.value)"><div class="mk">${m}</div></div>
+   <b id="slv${id}"></b>${isA?'<span></span>':`<button class="btn alt mini ${ov?'on':''}" id="slb${id}" onclick="slAuto('${id}')">${ov?'กลับอัตโนมัติ':'อัตโนมัติ'}</button>`}<small>${hint}</small></div>`}
+function slSet(id,v){if(id==='A'){S.amb=v;const a=$('#amb');if(a){a.value=v;$('#ambV').textContent=v}}
+  else{S['ov'+id]=v;if(id==='D')S.disch=v;else S.coil=v;const b=$('#slb'+id);if(b){b.classList.add('on');b.textContent='กลับอัตโนมัติ'}}updSimPanel()}
+function slAuto(id){S['ov'+id]=null;const b=$('#slb'+id);if(b){b.classList.remove('on');b.textContent='อัตโนมัติ'}toast(id==='D'?'Discharge กลับไปคำนวณตามการทำงานของเครื่อง':'อุณหภูมิครีบกลับไปคำนวณตามการทำงานของเครื่อง')}
+function updSliders(){for(const [id,v] of [['D',S.disch],['A',S.amb],['F',S.coil]]){const el=$('#sl'+id);if(!el)continue;
+  if(document.activeElement!==el)el.value=Math.round(v);$('#slv'+id).textContent=v.toFixed(1)+'°C'}}
+function updSimPanel(){updSliders();const i=$('#lvI');if(!i)return;i.style.width=clamp(S.wl,0,100)+'%';
+  const o=b=>b?'<b class="on">On</b>':'<b class="off">Off</b>';
+  const ds=$('#dpSt');if(ds){const tr=S.dpTrips.filter(t=>S.clock-t<3600e3).length;
+    ds.innerHTML=`Discharge ${S.disch.toFixed(1)}°C · Liquid injection ${o(S.liV)} · ตัด Compressor ${tr}/3 ครั้งใน 1 ชม.${S.dpStop?' <b class="off">(หยุดรอ &lt; 85°C)</b>':''} · ครีบ ${S.coil.toFixed(1)}°C · สะสมน้ำแข็ง ${Math.floor(S.frostAcc/60)}/45 นาที · Antifreeze ${({idle:'ไม่ทำงาน',check:'ปั๊มเดินตรวจน้ำออก '+Math.floor(S.afT)+' วินาที',comp:'Compressor เดินจนน้ำออก &gt; 20°C',rest:'พัก'})[S.afPh]}`}
+  $('#swSt').innerHTML=`ระดับ ${Math.round(S.wl)}% · สวิตช์สูง ${o(hiSwOn())} · สวิตช์ต่ำ ${o(loSwOn())} · วาล์วเติมน้ำ ${o(S.fill)}${S.supplyOff?' <b class="off">(น้ำประปาปิด)</b>':''}`}
+function simDisch(a){S.dischAdd=a;if(a&&!S.power){S.power=true;S.startT=0}if(a){const lo=a>50?20:8;S.tank=Math.min(S.tank,S.setT-lo);S.ret=Math.min(S.ret,S.setT-lo)}renderSimPanel();emit({k:'panel'});
+  toast(a===35?'จำลอง: ภาระสูง — Discharge จะขึ้นเกิน 110°C แล้ว Liquid injection เปิด':a===75?'จำลอง: Discharge สูงมาก — แม้ Liquid injection เปิด ยังเกิน 125°C จนตัด Compressor':'Discharge กลับสู่สภาพปกติ')}
+function simPump(){S.pumpFail=!S.pumpFail;if(S.pumpFail){S.power=true;S.startT=0;S.tank=Math.min(S.tank,S.setT-8);S.ret=Math.min(S.ret,S.setT-8);toast('จำลอง: ปั๊มน้ำเสีย — สั่งเดินแต่น้ำไม่ไหล Flow switch ไม่ทำงาน · Compressor ไม่เริ่ม และเกิด Error 27 ใน '+FS_DELAY+' วินาที')}else toast('ซ่อมปั๊มน้ำแล้ว (Error 27 ต้องปิด-เปิดไฟเพื่อรีเซ็ต ถ้ายังล็อกอยู่)');renderSimPanel();emit({k:'panel'})}
+function simCold(){S.amb=1;S.tank=10;S.ret=10;S.outlet=10;S.supply=10;S.power=false;S.comp=false;S.afPh='idle';renderSimPanel();emit({k:'panel'});toast('จำลอง: อากาศ 1°C และน้ำในระบบ 10°C (เครื่อง T.OFF) — ดูลำดับป้องกันน้ำแข็ง')}
+function simFrost(){S.amb=5;S.power=true;S.startT=0;S.tank=Math.min(S.tank,S.setT-8);S.ret=Math.min(S.ret,S.setT-8);S.frostAcc=2690;renderSimPanel();emit({k:'panel'});toast('จำลอง: อากาศ 5°C เวลาสะสมครีบ < −1°C เกือบครบ 45 นาที — เมื่อ Compressor เดินและครีบ < −1°C จะเริ่มละลายน้ำแข็ง')}
+function blocked(){return S.faults.some(f=>!f.autoCleared)}
+function togglePower(){
+  if(!S.power){S.power=true;S.startT=0;toast('เปิดเครื่อง (T.ON) — เมื่อน้ำในถังต่ำกว่าเกณฑ์ ปั๊มน้ำจะเริ่มก่อน แล้ว Compressor จึงเริ่มตามหลัง')}
+  else{const was=S.comp;S.power=false;S.comp=false;S.fan=false;if(S.df!=='off')S.df='off';toast(was?'ปิดเครื่อง (T.OFF) — ปั๊มน้ำยังเดินต่ออีก 3 นาทีหลัง Compressor หยุด':'ปิดเครื่อง (T.OFF)')}
+}
+function toggleDefrost(){
+  if(S.df==='off'){S.df='pending';S.dfPend=0;toast('เริ่มละลายน้ำแข็งแบบบังคับ — DF กะพริบ (ถ้าเครื่องไม่เริ่มภายใน 20 วินาที จะหยุดเอง)')}
+  else{S.df='off';toast('ออกจากการละลายน้ำแข็ง')}
+}
+function toggleHeater(){
+  if(!S.power){toast('ฮีตเตอร์เสริมใช้ได้เมื่อเปิดเครื่อง (และต่อกับเครื่องหลัก)');return}
+  S.heater=!S.heater;toast(S.heater?'เริ่มฮีตเตอร์ไฟฟ้าเสริม':'หยุดฮีตเตอร์ไฟฟ้าเสริม')
+}
+function injectFault(id,silent,auto){
+  // Error 19/20 เกิดจากสภาพสวิตช์ระดับน้ำจริง: ปุ่มจำลองจะสร้างสาเหตุ แล้วระบบตรวจพบเอง
+  if(!auto&&id==='e19'){S.supplyOff=true;S.draw=true;toast('จำลอง: น้ำประปาไม่เข้า + มีการใช้น้ำ — ระดับน้ำจะลดลงจนต่ำกว่าสวิตช์ระดับต่ำ');renderSimPanel();return}
+  if(!auto&&id==='e20'){S.loStuck=true;S.wl=Math.max(S.wl,LV_HI+5);toast('จำลอง: สวิตช์ระดับต่ำเสีย (ค้างเปิด) ขณะน้ำเต็ม — สัญญาณขัดแย้ง');renderSimPanel();return}
+  const d=faultById(id);if(!d||S.faults.some(f=>f.id===id))return;
+  const f={...d,fixed:false,autoCleared:false,pwrReset:!!auto};S.faults.push(f);
+  alarmSound();
+  const t=`${fmtDate(S.clock).slice(2)} ${fmtTime(S.clock)}`;S.hist.unshift({code:d.code,time:t});S.hist.length=Math.min(S.hist.length,9);
+  S.comp=false;S.fan=false;if(S.df!=='off')S.df='off';
+  if(!silent)toast(`เกิด Alarm: Error ${d.code} ${d.en}`);
+  emit({k:'fault',id});renderFault();
+}
+function tryFix(fid,ok){
+  const f=S.faults.find(x=>x.id===fid);if(!f)return;
+  if(!ok){wrongCount++;toast('วิธีนี้ยังไม่ถูกต้อง — ลองอ่านสาเหตุที่เป็นไปได้อีกครั้ง');emit({k:'fixwrong'});return}
+  f.fixed=true;S.flow=1;if(f.id==='e19'){S.supplyOff=false;S.draw=false;S.wl=Math.max(S.wl,LV_LO+3)}if(f.id==='e20'){S.loStuck=false;S.hiStuck=false}if(f.id==='e17'){S.dischAdd=0}if(f.id==='e27'){S.pumpFail=false}if(f.id==='e77'){S.amb=Math.max(S.amb,-10)}renderSimPanel();
+  if(f.locked&&!f.autoAfterFix){toast('แก้ไขถูกต้องแล้ว แต่เครื่องยังล็อกอยู่ — ต้อง "ตัดไฟ-จ่ายไฟใหม่" (ตามตาราง Error)')}
+  else{S.faults=S.faults.filter(x=>x!==f);toast(`แก้ไข Error ${f.code} เรียบร้อย — Alarm หายเอง`)}
+  emit({k:'fixok',id:fid});renderFault();
+}
+function powerCycle(){
+  const was=S.power;
+  S.faults=S.faults.filter(f=>!f.fixed&&!(f.id==='e17'&&f.pwrReset));S.dpTrips=[];S.dpStop=false;S.afPh='idle';
+  S.comp=false;S.fan=false;S.pump=false;S.pumpHold=0;S.df='off';S.heater=false;S.heatOn=false;S.startT=0;S.power=was; // เครื่องจำสถานะ เปิด/ปิด ก่อนไฟดับ
+  go('welcome');setTimeout(()=>{if(UI.screen==='welcome')go('main')},2200);
+  toast('ตัดไฟ-จ่ายไฟใหม่ (เครื่องจำสถานะเปิด/ปิดก่อนไฟดับ)');emit({k:'cycle'});renderFault();
+}
+function toggleLockAny(){}
+
+/* ---------- key dispatch ---------- */
+function handleKey(k,long){
+  if(UI.screen==='welcome')return;
+  if(k==='lock'){ if(!long)return; beep();
+    if(GUIDED&&LESSON&&!allowed(k,long))return;
+    if(UI.screen!=='main'){toast('ล็อก/ปลดล็อกได้เฉพาะที่หน้าหลัก');return}
+    S.lock=!S.lock;toast(S.lock?'ล็อกปุ่มแล้ว (ปลดล็อก: กดลูกศรซ้ายและขวาพร้อมกันค้าง 3 วินาที)':'ปลดล็อกปุ่มแล้ว');
+    emit({k,long});renderLCD();renderGuide();return}
+  beep();
+  if(GUIDED&&LESSON&&!allowed(k,long)){return}
+  if(S.lock){ if((k==='lt'||k==='rt')&&long){S.lock=false;toast('ปลดล็อกปุ่มแล้ว')} else toast('ปุ่มถูกล็อกอยู่ — กดลูกศรซ้ายและขวาพร้อมกันค้าง 3 วินาทีเพื่อปลดล็อก'); emit({k,long});renderLCD();return}
+  if(UI.screen!=='main'&&long&&(k==='lt'||k==='rt'))return;
+  SC[UI.screen].key(k,long);
+  emit({k,long});renderLCD();renderGuide();
+}
+
+/* ---------- hold-key handling ---------- */
+const HOLD={lt:3000,rt:3000,df:3000,heat:4000,clock:3000,lock:3000};
+const ALIAS={ArrowUp:'up',ArrowDown:'dn',ArrowLeft:'lt',ArrowRight:'rt',m:'M',M:'M',s:'S',S:'S',p:'pow',P:'pow',d:'df',D:'df',h:'heat',H:'heat',t:'clock',T:'clock'};
+const pressing={};
+function startHold(k,p){p.timer=setInterval(()=>{const e=performance.now()-p.t0;showHold(k,e/HOLD[k]);if(e>=HOLD[k]&&!p.done){p.done=true;clearInterval(p.timer);showHold(k,1);handleKey(k,true)}},40)}
+function press(k){
+  S.idle=0;
+  if(pressing[k])return;
+  const p=pressing[k]={t0:performance.now(),done:false,rep:null};
+  setOv(k,true);
+  if((k==='lt'||k==='rt')&&pressing[k==='lt'?'rt':'lt']&&!pressing.lock){ // กดลูกศรซ้าย+ขวาพร้อมกัน = ล็อก/ปลดล็อก
+    for(const x of ['lt','rt']){const q=pressing[x];clearInterval(q.timer);q.done=true;q.combo=true}
+    const c=pressing.lock={t0:performance.now(),done:false,rep:null};startHold('lock',c);return}
+  if(HOLD[k]){startHold(k,p)}
+  else{handleKey(k,false);
+    if(k==='up'||k==='dn'){p.rep=setTimeout(function r(){handleKey(k,false);p.rep=setTimeout(r,140)},650)}}
+}
+function release(k){
+  const p=pressing[k];if(!p)return;delete pressing[k];setOv(k,false);
+  clearInterval(p.timer);clearTimeout(p.rep);showHold(k,0);
+  if(p.combo&&pressing.lock)release('lock');
+  if(HOLD[k]&&!p.done)handleKey(k,false);
+}
+function showHold(k,f){const el=$('#holdFill');if(f<=0){el.style.width='0';$('#holdTxt').textContent='กดปุ่มบนจอ หรือใช้คีย์บอร์ด';return}
+  el.style.width=Math.min(100,f*100)+'%';const need=HOLD[k]/1000;$('#holdTxt').textContent=f>=1?'ครบเวลา กดค้างสำเร็จ':`กดค้าง ${(Math.min(f,1)*need).toFixed(1)} / ${need} วินาที`}
+function setOv(k,on){const e=document.querySelector(`.ov[data-k="${k}"]`);if(e)e.classList.toggle('press',on)}
+addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='i'){e.preventDefault();openInst();return}
+  if(e.target.tagName==='INPUT')return;
+  const k=ALIAS[e.key];if(k&&!e.repeat&&!e.ctrlKey&&!e.metaKey){e.preventDefault();press(k)}});
+addEventListener('keyup',e=>{const k=ALIAS[e.key];if(k)release(k)});
+addEventListener('blur',()=>Object.keys(pressing).forEach(release));
+
+/* ---------- build controller buttons ---------- */
+(function buildKeys(){
+  const box=$('#padbox');
+  for(const k of ['up','lt','rt','dn']){const s=PAD.sec[k];
+    const im=document.createElement('div');im.className='ov';im.dataset.k=k;
+    im.style.cssText=`left:${s[0]}px;top:${s[1]}px;width:${s[2]}px;height:${s[3]}px;-webkit-mask:url(${IMG['sec_'+k]}) center/100% 100% no-repeat;mask:url(${IMG['sec_'+k]}) center/100% 100% no-repeat`;
+    box.appendChild(im)}
+  // scale pad to 184px box: sec positions are in 300px space
+  box.style.width='300px';box.style.height=Math.round(300*IMG.padwh[1]/IMG.padwh[0])+'px';box.querySelector('img.base').style.width='300px';
+  box.style.transform='scale(.383)';box.style.transformOrigin='0 0';
+  box.style.left='42px';box.style.top='283px';
+  const hit=(x,y)=>{const r=box.getBoundingClientRect();const dx=(x-(r.left+r.width/2))/(r.width/2),dy=(y-(r.top+r.height/2))/(r.height/2);const d=Math.hypot(dx,dy);if(d>1.0||d<.26)return null;return Math.abs(dy)>Math.abs(dx)?(dy<0?'up':'dn'):(dx<0?'lt':'rt')};
+  let cur=null;
+  box.addEventListener('pointerdown',e=>{const k=hit(e.clientX,e.clientY);if(!k)return;cur=k;box.setPointerCapture(e.pointerId);press(k)});
+  const up=()=>{if(cur){release(cur);cur=null}};
+  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+  // six buttons (real HMI icons)
+  const lay=[['heat',191,289],['clock',255,289],['M',319,289],['df',191,351],['S',255,351],['pow',319,351]];
+  const ctrl=$('.keys');
+  for(const [k,x,y] of lay){
+    const im=document.createElement('img');im.src=IMG[k];im.className='kbtn';im.style.left=x+'px';im.style.top=y+'px';im.draggable=false;ctrl.appendChild(im);
+    const ov=document.createElement('div');ov.className='ov';ov.dataset.k=k;ov.style.cssText=`left:${x}px;top:${y}px;width:38px;height:40px;-webkit-mask:url(${IMG[k]}) center/100% 100% no-repeat;mask:url(${IMG[k]}) center/100% 100% no-repeat`;ctrl.appendChild(ov);
+    im.addEventListener('pointerdown',e=>{im.setPointerCapture(e.pointerId);press(k)});
+    const r=()=>release(k);im.addEventListener('pointerup',r);im.addEventListener('pointercancel',r);
+  }
+  // สัญลักษณ์ ◄+► นอกจอ: กดค้างเพื่อจำลองการกดลูกศรซ้ายและขวาพร้อมกัน
+  const cb=$('#comboBtn');cb.innerHTML=`<img src="${IMG.tri_lt}" alt=""><b>+</b><img src="${IMG.tri_rt}" alt=""><span>กดพร้อมกันค้าง 3 วินาที = ล็อก/ปลดล็อกปุ่ม</span>`;
+  cb.addEventListener('pointerdown',e=>{cb.setPointerCapture(e.pointerId);press('lt');press('rt')});
+  const cu=()=>{release('lt');release('rt')};cb.addEventListener('pointerup',cu);cb.addEventListener('pointercancel',cu);
+  // key hint overlays for the d-pad share the same ov elements (already created)
+})();
+function hintKeys(list){$$('.ov').forEach(e=>e.classList.toggle('hint',list.includes(e.dataset.k)))}
+
+/* =====================================================================
+   Physics (จำลอง — ค่าอัตราเป็นค่าสมมติเพื่อการสอน)
+   ===================================================================== */
+let tickN=0;
+const LV_HI=80,LV_LO=20,FILL_RATE=2,DRAW_RATE=5,CITY_T=28; // ค่าสมมติ: ตำแหน่งสวิตช์ระดับ (% ของถัง), อัตราเติม/ใช้น้ำ (%/วินาที), อุณหภูมิน้ำประปา °C
+const hiSwOn=()=>S.lvBypass||S.hiStuck||S.wl>=LV_HI, loSwOn=()=>S.lvBypass||(!S.loStuck&&S.wl>=LV_LO);
+const DP_RESTART_DELAY=20; // วินาที: หน่วงก่อน Compressor เริ่มใหม่หลัง Discharge < 85°C (ค่าสมมติ)
+const AMB_LOW=-15,AMB_LOW_CLR=-13; // Error 77: อากาศต่ำกว่า −15°C (ตามผู้ใช้กำหนด) · หายเมื่อ ≥ −13°C (ค่าสมมติ)
+const FS_DELAY=5; // วินาที: ปั๊มสั่งเดินแต่ Flow switch ไม่ทำงานนานเกินค่านี้ → Error 27 (ค่าสมมติ)
+const flowAct=()=>S.pump&&!S.pumpFail?S.flow:0, fsOn=()=>flowAct()>.3;
+const AUTOLOCK_S=180; // วินาที: ล็อกอัตโนมัติเมื่อไม่มีการกดปุ่ม 3 นาที (ตามที่ผู้ใช้แจ้ง)
+const PUMP_OFF_DELAY=180; // วินาที: ปั๊มน้ำหยุดหลัง Compressor หยุด 3 นาที (ตามที่ผู้ใช้แจ้ง)
+function lerp(a,b,t){return a+(b-a)*t}
+function sim(dtReal){
+  const sp=Math.min(SPEED,20), dt=dtReal*sp;
+  S.clock+=dtReal*1000*SPEED;
+  // ล็อกหน้าจออัตโนมัติเมื่อไม่มีการกดปุ่มเกิน 3 นาที (นับตามความเร็วจำลอง) · ไม่ทำงานระหว่างบทเรียนแบบทีละขั้น
+  if(S.lock||UI.screen==='welcome'||(GUIDED&&LESSON))S.idle=0;
+  else{S.idle=(S.idle||0)+dtReal*SPEED;if(S.idle>=AUTOLOCK_S){S.idle=0;S.lock=true;if(UI.screen!=='main')go('main');toast('ไม่มีการกดปุ่มเกิน 3 นาที — ล็อกหน้าจออัตโนมัติ (ปลดล็อก: กดลูกศรซ้ายและขวาพร้อมกันค้าง 3 วินาที)')}}
+  // timer (clock-based)
+  const d=new Date(S.clock),mnow=d.getHours()*60+d.getMinutes();
+  let act=false;
+  S.timers.forEach(p=>{if(p.onH||p.onM){const on=p.onH*60+p.onM,off=p.offH*60+p.offM;
+      const inw=on<off?(mnow>=on&&mnow<off):(mnow>=on||mnow<off);if(inw)act=true;
+      if(S.lastMin>=0&&S.lastMin!==mnow){if(mnow===on&&!S.power&&!blocked()){S.power=true;S.startT=0;S.setT=clamp(p.temp,S.minSet,S.maxSet);toast('ถึงเวลาเปิดตามตั้งเวลา — เปิดเครื่องอัตโนมัติ')}
+        if(mnow===off&&S.power){S.power=false;S.comp=false;toast('ถึงเวลาปิดตามตั้งเวลา — ปิดเครื่องอัตโนมัติ')}}}});
+  S.tmr=act;S.lastMin=mnow;
+  {const has=S.faults.some(f=>f.id==='e77');
+   if(!has&&S.amb<AMB_LOW)injectFault('e77',false,true);
+   else if(has&&S.amb>=AMB_LOW_CLR){S.faults=S.faults.filter(f=>f.id!=='e77');toast('อากาศอุ่นขึ้นถึง −13°C — Error 77 หายเอง เครื่องกลับมาทำงานอัตโนมัติ');renderFault();emit({k:'clear',id:'e77'})}}
+  if(S.dpDelay>0)S.dpDelay=Math.max(0,S.dpDelay-dtReal*SPEED);
+  const blk=blocked();
+  // ป้องกันน้ำแข็ง (ตามไฟล์ Logic Controls ข้อ 5): อากาศ < 3°C → ปั๊มเดิน · 1 นาทีแล้วน้ำออก > 15°C → หยุดปั๊ม
+  // ไม่เช่นนั้นเดินต่ออีก 4 นาที ถ้าน้ำออกยัง < 15°C ตลอด → เดิน Compressor จนน้ำออก > 20°C
+  {const sp=dtReal*SPEED,e77=S.faults.some(f=>f.id==='e77'),blkAF=S.faults.some(f=>!f.autoCleared&&f.id!=='e77');
+   if(e77&&!blkAF&&S.afPh!=='idle'){S.afPh='check';S.afT=0} // อากาศต่ำเกิน: ห้าม Compressor แต่ปั๊มเดินต่อเนื่องกันน้ำแข็ง (สมมติ)
+   if(S.amb>=3||blkAF){S.afPh='idle';S.afT=0}
+   else if(S.afPh==='idle'){S.afPh='check';S.afT=0;toast('อากาศ < 3°C — เริ่มป้องกันน้ำแข็ง (Antf): ปั๊มน้ำเดิน')}
+   else if(S.afPh==='check'){S.afT+=sp;if(S.outlet>15&&S.afT>=60){S.afPh='rest';S.afT=0}else if(S.afT>=300){S.afPh='comp';toast('น้ำออกต่ำกว่า 15°C ต่อเนื่อง 5 นาที — เดิน Compressor ป้องกันน้ำแข็ง')}}
+   else if(S.afPh==='comp'){if(S.outlet>20){S.afPh='rest';S.afT=0;toast('น้ำออกเกิน 20°C — หยุด Compressor ป้องกันน้ำแข็ง')}}
+   else if(S.afPh==='rest'){S.afT+=sp;if(S.afT>=600){S.afPh='check';S.afT=0}}}
+  S.antf=S.afPh==='check'||S.afPh==='comp';
+  if(blk){S.comp=false;S.fan=false}
+  // pump + compressor sequencing
+  // ปั๊มน้ำเริ่มก่อน Compressor และหยุดหลัง Compressor หยุด 3 นาที (PUMP_OFF_DELAY)
+  const flowOk=S.flow>.25;
+  const can=S.power&&!blk;
+  const tm=tankM(), P=S.P;
+  // จุดตั้ง (ไฟล์ Logic Controls ข้อ 7): หยุดเมื่อน้ำไหลกลับ (Return) ถึง Set · เริ่มใหม่เมื่อ Return ≤ Set − 3°C (A01)
+  const rw=S.ret, afC=S.afPh==='comp'&&!blk;
+  if(S.comp&&!afC&&(!can||rw>=S.setT||sensBad('ret')))S.comp=false;
+  if(S.comp&&S.dpStop)S.comp=false;
+  const call=(can&&!sensBad('ret')&&!S.dpStop&&!(S.dpDelay>0)&&(S.comp||rw<=S.setT-P.A01))||(afC&&!S.dpStop&&!(S.dpDelay>0));
+  if(S.comp)S.pumpHold=PUMP_OFF_DELAY;
+  else if(S.pumpHold>0)S.pumpHold=Math.max(0,S.pumpHold-dtReal*SPEED);
+  S.pump=call||S.pumpHold>0||S.antf;
+  S.startT=S.pump?S.startT+dtReal:0;
+  // Flow switch interlock: Compressor เดินได้เฉพาะเมื่อ FS ทำงาน · ปั๊มสั่งเดินแต่ FS ไม่ทำงานเกิน FS_DELAY → Error 27
+  if(S.comp&&!fsOn()&&S.startT>=2){S.comp=false;S.fan=false}
+  if(S.pump&&!fsOn()){S.fsT+=dtReal*SPEED;if(S.fsT>=FS_DELAY&&!S.faults.some(f=>f.id==='e27'))injectFault('e27',false,true)}else S.fsT=0;
+  // ลำดับสตาร์ท: ปั๊มเดิน → FS ทำงาน → ครบเวลาหน่วงหลังหยุด → พัดลมเดินก่อน 10 วินาที → Compressor
+  if(S.compRest>0)S.compRest=Math.max(0,S.compRest-dtReal*SPEED);
+  const ready=!S.comp&&call&&S.startT>=8&&fsOn()&&!(S.compRest>0);
+  if(ready&&S.df!=='on'){S.preFan=true;S.fanPre+=dtReal*SPEED;if(S.fanPre>=FAN_PRE){S.comp=true;S.starts++;S.preFan=false;S.fanPre=0}}
+  else if(ready){S.comp=true;S.starts++;S.preFan=false;S.fanPre=0}
+  else{S.preFan=false;S.fanPre=0}
+  if(S.comp)S.pumpHold=PUMP_OFF_DELAY;
+  // ฮีตเตอร์เสริม: ด้วยมือ (ปุ่ม) หรืออัตโนมัติเมื่ออากาศ ≤ A03 ขณะเครื่องต้องการความร้อน
+  S.heatOn=(S.heater&&S.power)||(can&&call&&!afC&&S.amb<=P.A03);
+  S.crankH=!S.comp&&S.amb<15; S.chassisH=S.amb<=P.A06;
+  // วาล์วเติมน้ำ (B01: 0=ระดับ 1=อุณหภูมิ 2=เวลา) และวาล์วน้ำไหลกลับ (C01)
+  const hiSw=hiSwOn();
+  if(P.B01===0)S.fill=!hiSw;
+  else if(P.B01===1){if(!S.fill&&tm>=P.B02)S.fill=true;else if(S.fill&&tm<=P.B02-P.B03)S.fill=false}
+  else{const dd=new Date(S.clock),mn=dd.getHours()*60+dd.getMinutes();let on=false;
+    for(const b of [4,8,12]){const st=P['B'+pad2(b)]*60+P['B'+pad2(b+1)],en=P['B'+pad2(b+2)]*60+P['B'+pad2(b+3)];if(st!==en&&(st<en?mn>=st&&mn<en:mn>=st||mn<en))on=true}S.fill=on}
+  // ระดับน้ำในถัง: เติมผ่านวาล์วเติมน้ำ (ถ้าน้ำประปาไม่ถูกปิด) · ลดลงเมื่อเปิดใช้น้ำร้อน · น้ำเย็นที่เติมผสมทำให้ Tank ลดลง
+  {const add=S.fill&&!S.supplyOff?Math.min(FILL_RATE*dt,100-S.wl):0;
+   if(add>0){S.tank=(S.tank*Math.max(S.wl,5)+CITY_T*add)/(Math.max(S.wl,5)+add);S.wl+=add}
+   if(S.draw)S.wl=Math.max(0,S.wl-DRAW_RATE*dt);}
+  {const hi=hiSwOn(),lo=loSwOn();S.level=hi&&lo?'lv_hl':lo?'lv_l':hi?'lv_h':'lv_none'; // ไอคอน: ช่องบน = สวิตช์สูง · ช่องล่าง = สวิตช์ต่ำ · ทึบ = ทำงาน (เปิด)
+   const autoF=(id,cond,msgOff)=>{const has=S.faults.some(f=>f.id===id);if(cond&&!has)injectFault(id,false,true);else if(!cond&&has){S.faults=S.faults.filter(f=>f.id!==id);toast(msgOff);renderFault();emit({k:'clear',id})}};
+   autoF('e19',!hi&&!lo,'ระดับน้ำกลับมาถึงสวิตช์ระดับต่ำแล้ว — Error 19 หายเอง');
+   autoF('e20',hi&&!lo,'สัญญาณสวิตช์ระดับน้ำกลับมาปกติ — Error 20 หายเอง');}
+  if(P.C01===1){if(!S.retV&&S.ret<=P.C02)S.retV=true;else if(S.retV&&S.ret>=P.C02+P.C03)S.retV=false}else S.retV=false;
+  S.fan=(S.comp&&S.df!=='on')||S.preFan;
+  if(S.comp)S.runSec+=dt;
+  // defrost state machine
+  if(S.df==='pending'){S.dfPend+=dtReal;if(S.comp&&S.dfPend>=4){S.df='on';S.dfT=0;S.frostVis=Math.max(S.frostVis||0,.7);S.dfFrost0=S.frostVis;toast('เครื่องเริ่มละลายน้ำแข็งแล้ว — DF ติดค้าง')}else if(S.dfPend>=20){S.df='off';toast('เครื่องไม่เริ่มละลายน้ำแข็งภายใน 20 วินาที — ระบบหยุดการละลายแบบบังคับเอง (ต้องเปิดเครื่องและ Compressor ทำงานก่อน)')}}
+  // ละลายน้ำแข็ง (ไฟล์ Logic Controls ข้อ 6): ครีบ < −1°C สะสมครบ 45 นาที → เริ่ม · ครีบถึง 12°C → ออก
+  if(S.df==='on'){S.dfT+=dtReal*SPEED;if(S.dfT>=20&&S.coil>=12){S.df='off';S.frostAcc=0;toast('ครีบคอยล์ถึง 12°C — จบการละลายน้ำแข็ง')}else if(S.dfT>=600){S.df='off';S.frostAcc=0}}
+  if(S.comp&&S.df==='off'&&S.coil<-1){S.frostAcc+=dtReal*SPEED;if(S.frostAcc>=2700){S.frostAcc=0;S.df='on';S.dfT=0;S.frostVis=Math.max(S.frostVis||0,.7);S.dfFrost0=S.frostVis;toast('ครีบ < −1°C สะสมครบ 45 นาที — ละลายน้ำแข็งอัตโนมัติ')}}
+  // น้ำแข็งเกาะคอยล์ (ภาพ): เพิ่มตามเวลาสะสม · ละลายหมดใน ~40 วินาทีระหว่าง Defrost
+  if(S.df==='on')S.frostVis=Math.min(S.frostVis||0,(S.dfFrost0||.7)*clamp((12-S.coil)/13,0,1)); // ละลายตามอุณหภูมิครีบที่สูงขึ้นจนถึง 12°C
+  else if(S.comp&&S.coil<-1)S.frostVis=Math.max(S.frostVis||0,Math.min(1,.15+S.frostAcc/2700));
+  else if(S.coil>5)S.frostVis=Math.max(0,(S.frostVis||0)-dtReal*SPEED/120);
+  // temperatures
+  const ambF=clamp(.55+S.amb/60,.4,1.1);
+  if(S.comp&&S.df!=='on'){const base=S.model==='R134A'?.11:.12;S.tank+=base*(1-Math.max(0,S.tank-40)/60)*ambF*Math.min(1,flowAct()+.3)*dt}
+  if(S.heatOn)S.tank+=.06*dt;
+  if(S.df==='on')S.tank-=.015*dt;
+  if(S.tank>S.amb)S.tank-=(S.tank-S.amb)*.0004*dt;
+  const k=1-Math.exp(-dtReal*1.4);
+  const retT=S.tank-.6;
+  // T-supply (ออกจาก HX) และ T-out สูงกว่า T-ret ≈ 5°C ขณะ Compressor เดินและน้ำไหลปกติ
+  const fa=flowAct(),wf=fa>.05;
+  const dT=S.comp&&S.df!=='on'&&wf?5/Math.max(.2,fa):wf?.3:0;
+  S.ret=lerp(S.ret,wf?retT:S.tank,k);
+  S.supply=lerp(S.supply,wf?retT+dT:S.tank,k);
+  S.outlet=lerp(S.outlet,wf?retT+dT-.2:S.tank,k);
+  if(S.df==='on')S.coil=Math.min(25,S.coil+.4*dt);
+  else S.coil=lerp(S.coil,S.comp?S.amb-13:S.amb,k*.6);
+  if(S.ovF!=null)S.coil=S.ovF; // ผู้ใช้กำหนดอุณหภูมิครีบด้วยบาร์เลื่อน
+  // Discharge: ค่าพื้นฐาน + ภาระที่ผู้สอนจำลอง − ผลของ Liquid injection
+  const dTgt=S.comp?(S.model==='R134A'?52:58)+(S.tank-25)*1.3+Math.max(0,25-S.amb)*.6+(S.sh-SH_TGT)*1.2+S.dischAdd-(S.liV?22:0):S.amb; // อากาศเย็น → อัตราส่วนความดันสูง → Discharge สูงขึ้น (ค่าประมาณ)
+  S.disch=lerp(S.disch,dTgt,k*(S.comp?.15:.06));
+  if(S.ovD!=null)S.disch=S.ovD; // ผู้ใช้กำหนดอุณหภูมิ Discharge ด้วยบาร์เลื่อน
+  // Liquid injection (ไฟล์ Logic Controls ข้อ 4): โซลินอยด์เปิดเมื่อ Discharge > 110°C · ปิดเมื่อ < 100°C
+  {const was=S.liV;if(S.comp&&S.disch>110)S.liV=true;else if(!S.comp||S.disch<100)S.liV=false;
+   if(S.liV!==was)toast(S.liV?'Discharge > 110°C — เปิดโซลินอยด์ Liquid injection':'Discharge < 100°C — ปิดโซลินอยด์ Liquid injection')}
+  // Discharge temp protection (ไฟล์ Logic Controls ข้อ 3): > 125°C หยุด Compressor · < 85°C เริ่มใหม่ · ครบ 3 ครั้ง/ชม. → ล็อก
+  if(S.comp&&S.disch>125){S.comp=false;S.fan=false;S.dpStop=true;S.dpTrips=S.dpTrips.filter(t=>S.clock-t<3600e3);S.dpTrips.push(S.clock);
+    if(S.dpTrips.length>=3){injectFault('e17',false,true);toast('Discharge เกิน 125°C ครบ 3 ครั้งใน 1 ชั่วโมง — เครื่องล็อก (Error 17) ต้องปิด-เปิดไฟเพื่อรีเซ็ต')}
+    else{injectFault('e17',true,true);const f=S.faults.find(x=>x.id==='e17');if(f){f.dpAuto=true;f.pwrReset=false}
+      toast(`Discharge เกิน 125°C — หยุด Compressor แจ้ง Error 17 (ครั้งที่ ${S.dpTrips.length}/3 ใน 1 ชม.) · Alarm หายเองเมื่อต่ำกว่า 85°C`)}}
+  if(S.prevComp&&!S.comp)S.compRest=COMP_REST; // Compressor เพิ่งหยุด → เริ่มนับหน่วงเวลา
+  S.prevComp=S.comp;
+  if(S.dpStop&&S.disch<85){S.dpStop=false;
+    if(S.faults.some(f=>f.dpAuto)){S.faults=S.faults.filter(f=>!f.dpAuto);renderFault();emit({k:'clear',id:'e17'})}
+    if(!S.faults.some(f=>f.id==='e17')){S.dpDelay=DP_RESTART_DELAY;toast(`Discharge ต่ำกว่า 85°C — เคลียร์ Alarm แล้ว Compressor จะเริ่มใหม่อัตโนมัติใน ${DP_RESTART_DELAY} วินาที`)}}
+  // EEV ควบคุม Superheat (SH = Suction − Evaporating) ให้ได้ 11 K: SH สูง → เปิดวาล์วเพิ่ม · SH ต่ำ → หรี่วาล์ว
+  {const openReq=clamp(150+S.amb*3+(S.tank-30)*2.5,60,480); // ช่องเปิดที่ทำให้ SH = 11 K ตามภาระ (ค่าประมาณ)
+   if(S.comp&&S.df!=='on'){
+     if(!S.exvRun){S.exv=Math.round(openReq*.6);S.exvRun=true} // ช่องเปิดเริ่มต้นตอนสตาร์ท
+     S.sh=lerp(S.sh,clamp(SH_TGT+(openReq-S.exv)*.08,0,40),k*.5);
+     S.exv=Math.round(clamp(S.exv+clamp((S.sh-SH_TGT)*2*dt,-12,12),EXV_MIN,EXV_MAX)); // จำกัดสเต็ปต่อรอบเพื่อให้นิ่งแม้เร่ง x20
+     S.evap=lerp(S.evap,S.amb-16+clamp((S.exv-openReq)*.015,-3,3),k*.6);
+   }else if(S.comp){S.exvRun=false;S.exv=450;S.sh=lerp(S.sh,3,k*.5);S.evap=lerp(S.evap,0,k*.3)}
+   else{S.exvRun=false;S.exv=0;S.sh=lerp(S.sh,0,k*.5);S.evap=lerp(S.evap,S.amb,k*.3)}
+   S.suct=S.evap+S.sh;}
+  if(S.comp&&S.outlet>S.maxOut&&!S.faults.some(f=>f.id==='e16')){injectFault('e16')}
+  // lessons waiting steps
+  emit({k:'tick'});
+}
+
+/* =====================================================================
+   Diagram + chips + trend
+   ===================================================================== */
+function tcolor(t){const f=clamp((t-18)/(80-18),0,1);const a=[74,163,255],b=[255,90,54];return `rgb(${a.map((v,i)=>Math.round(lerp(v,b[i],f))).join(',')})`}
+/* สีน้ำในถังตามอุณหภูมิ: ฟ้าอ่อน (เย็น) → เหลือง → ส้ม → ส้มเข้ม (ร้อน) */
+const TKSTOPS=[[15,[125,200,255]],[30,[110,185,240]],[40,[255,214,120]],[50,[255,160,60]],[60,[230,100,20]],[75,[178,60,0]]];
+function tankColor(t){const st=TKSTOPS;if(t<=st[0][0])return `rgb(${st[0][1]})`;for(let i=0;i<st.length-1;i++){const [t0,c0]=st[i],[t1,c1]=st[i+1];
+  if(t<=t1){const f=(t-t0)/(t1-t0);return `rgb(${c0.map((v,j)=>Math.round(v+(c1[j]-v)*f)).join(',')})`}}return `rgb(${st[st.length-1][1]})`}
+const flowCls=(el,on,rev)=>{el.classList.toggle('flow',on);el.classList.toggle('rev',!!rev)};
+function drawDiag(){
+  const r=S.comp,df=S.df==='on';
+  const hot=df?'#4a90d9':'#e0452f', cold=df?'#e0452f':'#4a90d9', liq='#f0883e', off='#b9c3cd';
+  const set=(id,c,on)=>{const e=$('#'+id);e.setAttribute('stroke',on?c:off);flowCls(e,on)};
+  const RED='#e0452f',BLUE='#4a90d9',sr=(id,c,rev)=>{const e=$('#'+id);e.setAttribute('stroke',r?c:off);flowCls(e,r,rev)};
+  // ทำความร้อน: D→C→HX→ของเหลว→EXV→คอยล์→E→S · ละลายน้ำแข็ง (วาล์วสลับ): D→E→คอยล์→EXV→HX→C→S
+  if(!df){sr('rD',RED);sr('rC',RED);sr('rL1',liq);sr('rL2',liq);sr('rL3',BLUE);sr('rE',BLUE);sr('rS',BLUE);sr('rA',BLUE)}
+  else{sr('rD',RED);sr('rE',RED,true);sr('rL3',liq,true);sr('rL2',BLUE,true);sr('rL1',BLUE,true);sr('rC',BLUE,true);sr('rS',BLUE);sr('rA',BLUE)}
+  $('#fwSlide').style.transform=df?'translateX(22px)':'';
+  $('#coilBody').classList.toggle('dfglow',df);
+  $('#frost').setAttribute('opacity',(clamp(S.frostVis||0,0,1)*.9).toFixed(2));
+  $('#drips').setAttribute('display',df?'':'none');
+  for(const k of ['amb','coil','disch','suct','supply','outlet','ret']){const v=val(k);$('#tv_'+k).textContent=v==='---'?'---':v+'°C'}
+  $('#tv_lp').textContent=sensBad('suct')?'---':Math.round(satKPa(S.evap))+' kPa';
+  const wf=flowAct()>.1;
+  $('#wHot').setAttribute('stroke',wf?tcolor(S.outlet):off);flowCls($('#wHot'),wf);
+  $('#wCold').setAttribute('stroke',wf?tcolor(S.ret):off);flowCls($('#wCold'),wf);
+  $('#pumpBody').setAttribute('fill',S.pumpFail?'#fdd':S.pump?'#e3f5ea':'#fff');$('#pumpX').setAttribute('display',S.pumpFail?'':'none');
+  $('#fsBody').setAttribute('fill',fsOn()?'#cdeed8':'#fff');
+  $('#fan').classList.toggle('spin',S.fan);
+  $('#dfTxt').setAttribute('display',S.df!=='off'?'':'none');
+  $('#hxbody').setAttribute('fill',r&&!df?'#ffd9cc':'#fde9e3');
+  const h=264*clamp(S.wl/100,0,1);
+  $('#swHi').setAttribute('fill',hiSwOn()?'#2fb35a':'#fff');$('#swLo').setAttribute('fill',loSwOn()?'#2fb35a':'#fff');
+  const fl=S.fill&&!S.supplyOff&&S.wl<100;$('#wFill').setAttribute('stroke',fl?'#4a90d9':'#b9c3cd');flowCls($('#wFill'),fl);
+  $('#wDraw').setAttribute('stroke',S.draw?tcolor(S.tank):'#b9c3cd');flowCls($('#wDraw'),S.draw&&S.wl>0);
+  $('#wlTxt').textContent='ระดับน้ำ '+Math.round(S.wl)+'%';
+  renderAlarmBar();updSimPanel();
+  $('#rLI').setAttribute('stroke',S.liV?'#f0883e':'#b9c3cd');flowCls($('#rLI'),S.liV);$('#exvTxt').textContent=S.comp?`${S.exv} P · SH ${(S.suct-S.evap).toFixed(1)} K`:'';$('#liBody').setAttribute('fill',S.liV?'#ffe0c2':'#fff');$('#capPath').setAttribute('stroke',S.liV?'#f0883e':'#44546a');
+  $('#tkWater').setAttribute('y',377-h);$('#tkWater').setAttribute('height',h);$('#tkWater').setAttribute('fill',tankColor(S.tank));{const dk=S.tank>55&&S.wl>45;$('#tkBig').setAttribute('fill',dk?'#fff':'#0a3f67');$('#wlTxt').setAttribute('fill',dk?'#fff':'#0a3f67')}
+  $('#tkBig').textContent=sensBad('tank')?'---':S.tank.toFixed(1)+'°C';
+  $$('#diag .part').forEach(p=>p.classList.toggle('fault',S.faults.some(f=>f.parts&&f.parts.includes(p.id))));
+  // chips
+  const chips=[['Compressor',S.comp],['พัดลม',S.fan],['ปั๊มน้ำ',S.pump],['ฮีตเตอร์เสริม',S.heatOn],['ละลายน้ำแข็ง',S.df==='on'],['ตั้งเวลา (Timer)',S.tmr],['Liquid injection',S.liV],['ป้องกันน้ำแข็ง (Antf)',S.antf]];
+  $('#chips').innerHTML=chips.map(([n,on])=>`<span class="chip ${on?'on':''}">${n}: ${on?'ทำงาน':'หยุด'}</span>`).join('')+(S.faults.length?`<span class="chip warn">Alarm ${S.faults.length} รายการ</span>`:'')+(S.lock?'<span class="chip warn">ปุ่มถูกล็อก</span>':'');
+  if(S.compRest>0)$('#chips').insertAdjacentHTML('beforeend',`<span class="chip warn">หน่วงก่อน Compressor เริ่มใหม่: ${Math.floor(S.compRest/60)}:${String(Math.ceil(S.compRest%60)).padStart(2,'0')}</span>`);
+  if(S.preFan)$('#chips').insertAdjacentHTML('beforeend',`<span class="chip warn">พัดลมเดินก่อน Compressor: ${Math.ceil(FAN_PRE-S.fanPre)} วินาที</span>`);
+  if(S.dpStop)$('#chips').insertAdjacentHTML('beforeend','<span class="chip warn">Discharge protection: หยุดรอ &lt; 85°C</span>');
+  $('#temps').innerHTML=[['Tank',val('tank')],['Outlet',val('outlet')],['Return',val('ret')],['Supply',val('supply')],['Ambient',val('amb')],['Discharge',val('disch')]].map(([n,v])=>`<div><b>${v}${v==='---'?'':'°C'}</b><span>${n}</span></div>`).join('');
+}
+const TR=[];
+function sample(){TR.push({tank:S.tank,out:S.outlet,ret:S.ret,set:S.setT});if(TR.length>300)TR.shift();drawTrend()}
+function drawTrend(){
+  const c=$('#trend'),g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);
+  const lo=0,hi=Math.max(S.maxOut+10,90);const X=i=>40+(i/299)*(w-50),Y=v=>h-18-(v-lo)/(hi-lo)*(h-30);
+  g.strokeStyle='#e3e9f0';g.fillStyle='#6a7a8c';g.font='12px Tahoma';g.lineWidth=1;
+  for(let v=0;v<=hi;v+=20){g.beginPath();g.moveTo(36,Y(v));g.lineTo(w-6,Y(v));g.stroke();g.fillText(v,6,Y(v)+4)}
+  const line=(key,col,dash)=>{g.beginPath();g.strokeStyle=col;g.lineWidth=2;g.setLineDash(dash||[]);TR.forEach((p,i)=>{const x=X(i+300-TR.length),y=Y(p[key]);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.setLineDash([])};
+  line('set','#1e8e50',[6,4]);line('ret','#2a8bd8');line('out','#e0612b');line('tank','#0a3f67');
+  g.fillStyle='#6a7a8c';g.fillText('ย้อนหลัง ~5 นาที (จำลอง) · °C',w-190,14);
+}
+
+/* tooltip */
+const tip=$('#tip');
+$('#diag').addEventListener('pointerover',e=>{const p=e.target.closest('.part');if(!p)return;const [a,b]=p.dataset.t.split('|');tip.innerHTML=`<b>${a}</b><br>${b||''}`;tip.style.display='block'});
+$('#diag').addEventListener('pointermove',e=>{tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px'});
+$('#diag').addEventListener('pointerout',e=>{if(!e.relatedTarget||!e.relatedTarget.closest||!e.relatedTarget.closest('.part'))tip.style.display='none'});
+
+/* =====================================================================
+   Guide panel (Thai explanation of the current screen)
+   ===================================================================== */
+const SYM=[['timer','ช่วงเวลาตั้งเวลา (Timer) กำลังมีผล'],['lock','ปุ่มถูกล็อก'],['heater','ฮีตเตอร์ไฟฟ้าเสริมเริ่มทำงาน'],['lv_hl','สวิตช์ระดับน้ำสูงและระดับน้ำต่ำทำงานอยู่ (น้ำเต็ม)'],['lv_h','สวิตช์ระดับน้ำสูงอยู่ในสถานะเปิด และสวิตช์ระดับน้ำต่ำอยู่ในสถานะปิด (สัญญาณขัดแย้ง → Error 20)'],['lv_l','สวิตช์ระดับน้ำสูงอยู่ในสถานะปิด และสวิตช์ระดับน้ำต่ำอยู่ในสถานะเปิด (น้ำอยู่ระหว่างสองระดับ — ปกติ)'],['lv_none','สวิตช์ระดับน้ำสูงและระดับน้ำต่ำอยู่ในสถานะปิด (น้ำต่ำกว่าระดับต่ำ → Error 19)']];
+const GUIDE={
+ welcome:{t:'หน้าต้อนรับ (Welcome screen)',x:'แสดงช่วงสั้นๆ ตอนจ่ายไฟ จากนั้นเข้าสู่หน้าหลักเอง',keys:[]},
+ main:{t:'หน้าหลัก (Main interface)',x:'แสดงวันที่-เวลา · <b>Tank</b> อุณหภูมิน้ำในถัง · <b>Set</b> ค่าที่ตั้ง · โหมด <b>Hot</b> · มุมขวาล่าง <b>T.OFF</b> (ปิด) / <b>T.ON</b> (เปิด) / <b>Run</b> (Compressor ทำงาน) · <b>ERROR</b> กะพริบเมื่อมี Alarm · <b>DF</b> ละลายน้ำแข็ง · <b>Antf</b> กันน้ำแข็งตัว (ข้อความตามจอเครื่องจริงที่ถ่ายมา)',
+  keys:[['{up}{dn}','ปรับ Set ครั้งละ 1°C (ค่าเริ่มต้น 53°C · สูงสุดตามรุ่น: R-410A 55°C, R-134a 75°C)'],['{M}','เข้าเมนูฟังก์ชัน'],['{S}','เข้า Unit status (เมนูย่อย Measured data / Switch input / Switch output / EXV opening)'],['{pow}','เปิด/ปิดเครื่อง (กดสั้น)'],['{lt}','กดสั้น: ประวัติ Alarm (Fault history)'],['{rt}','กดสั้น: Alarm ปัจจุบัน (Current fault)'],['{lt}+{rt}','กดพร้อมกันค้าง 3 วินาที: ล็อก/ปลดล็อกปุ่ม (ใช้ปุ่ม ◄+► ใต้จอได้ · กดลูกศรเดี่ยวค้างก็ล็อกได้)'],['{clock}','กดสั้น: ตั้งเวลานาฬิกา · กดค้าง: ตั้งเวลาเปิด-ปิด'],['{df}','กดค้าง 3 วินาที: บังคับละลายน้ำแข็ง (DF กะพริบ) · กดค้างอีกครั้งเพื่อออก'],['{heat}','กดค้าง 4 วินาที: ฮีตเตอร์ไฟฟ้าเสริม (ใช้ได้เมื่อต่อกับเครื่องหลัก)']],sym:true},
+ menu:{t:'เมนูฟังก์ชัน (กดปุ่ม M)',x:'ลูกศร → ชี้รายการที่เลือก มี 4 รายการตามจอเครื่องจริง: <b>Unit status</b> (สถานะเครื่อง) · <b>Set Parm</b> (ตั้งค่าพารามิเตอร์ — ต้องใส่รหัสผ่าน) · <b>Running info</b> (ข้อมูลการทำงาน) · <b>Pw MGT</b> (จัดการรหัสผ่าน)',keys:[['{up}{dn}','เลื่อนลูกศรเลือกรายการ'],['{S}','เข้ารายการที่เลือก (กดสั้น)'],['{M}','กลับหน้าหลัก']]},
+ noacc:{t:'Engineering — ไม่มีสิทธิ์เข้า',x:'เข้าด้วยรหัส <b>0000</b> จึงเข้ากลุ่ม Engineering ไม่ได้ (จอแสดง No access) — ต้องเข้าด้วยรหัส <b>1323</b>',keys:[['{M}','กลับเมนูกลุ่ม']]},
+ parmmenu:{t:'Set Parm — เลือกกลุ่มพารามิเตอร์',x:'<b>Running</b> (A01–A08) · <b>Filling water</b> เติมน้ำ (B01–B15) · <b>Return water</b> น้ำไหลกลับ (C01–C15) · <b>Engineering</b> (D01–D05) — รหัสและชื่อจากไฟล์ Communication Protocol',keys:[['{up}{dn}','เลือกกลุ่ม'],['{S}','เข้ากลุ่ม'],['{M}','กลับเมนู']]},
+ parm:{dyn:true},
+ meas:{t:'Unit status → Measured data (ค่าที่วัดได้)',x:'จอ <b>Measured data</b> แสดงครั้งละ 3 รายการ กด {dn} เลื่อนลงทีละ 1 แถว รวม 14 รายการ: <b>AIR</b> อากาศ · <b>Outlet water</b> น้ำออกจากเครื่อง · <b>Water tank</b> น้ำในถัง · <b>Return water</b> น้ำไหลกลับ · <b>Water supply</b> น้ำจ่าย · <b>1#fin</b> ครีบคอยล์ · <b>1#Suction</b> ท่อดูด · <b>1#Exhaust</b> ท่ออัด · <b>1#Y1</b> (เครื่องจริงแสดง 99°C ไม่ทราบความหมาย) · <b>1# aux fin</b> (ครีบเสริม) · <b>1#Evaporating</b> อุณหภูมิระเหย · <b>1#Comp Curr</b> กระแส Compressor (A) · <b>1#Low prs</b> แรงดันต่ำ (kPa) — อุณหภูมิ Evaporating คำนวณจากแรงดันนี้ตามชนิดสารทำความเย็น (R-410A / R-134a) · <b>1#EXV</b> ช่องเปิด EEV (0–500 P)<br>ค่า <b>---</b> = Sensor ขัดข้อง',keys:[['{up}{dn}','เลื่อนดูรายการ'],['{M}','ย้อนกลับ']]},
+ ustatus:{t:'Unit status — เมนูย่อย',x:'มี 4 รายการ: <b>Measured data</b> (ค่าที่วัดได้) · <b>Switch input</b> (สถานะอินพุต) · <b>Switch output</b> (สถานะเอาต์พุต) · <b>EXV opening</b> (ค่าการเปิดวาล์วขยายตัว)',keys:[['{up}{dn}','เลือกรายการ'],['{S}','เข้ารายการที่เลือก'],['{M}','ย้อนกลับ']]},
+ exv:{t:'EXV opening (การเปิดวาล์วขยายตัว)',x:'EEV ควบคุม <b>Superheat = Suction − Evaporating</b> ให้ได้ <b>11 K</b>: SH สูงกว่า 11 → เปิดวาล์วเพิ่ม (สเต็ปขึ้น) · SH ต่ำกว่า 11 → หรี่วาล์ว · ช่วง 40–500 P (<b>Max 500</b>) · 0 เมื่อ Compressor หยุด · ละลายน้ำแข็งเปิด 450 P · SH สูงทำให้ Discharge สูงขึ้น',keys:[['{up}{dn}','เลื่อนดู'],['{M}','ย้อนกลับ']]},
+ swin:{t:'Switch input (สถานะอินพุต)',x:'<b>On</b> = หน้าสัมผัสปิด (ปกติ) · <b>Off</b> = เปิด/ตัดวงจร: Low/High pressure switch, Overcurrent, Exhaust protect, Flow switch (On เมื่อปั๊มเดินและน้ำไหล), Water pressure, Phase, ระดับน้ำต่ำ/สูง (ตามไอคอนระดับน้ำ), Linkage — เปลี่ยนตาม Alarm ที่ผู้สอนสร้าง',keys:[['{up}{dn}','เลื่อน'],['{M}','ย้อนกลับ']]},
+ swout:{t:'Switch output (สถานะเอาต์พุต)',x:'11 รายการตามจอเครื่องจริง: <b>1#Compressor</b> · <b>1#4WV</b> (Four-way valve On ตอนละลายน้ำแข็ง) · <b>1#Spr V</b> (โซลินอยด์ Liquid injection — On เมื่อ Discharge &gt; 110°C ถึง &lt; 100°C) · <b>Pump</b> (ปั๊มน้ำ — On ก่อน Compressor และอยู่ต่อ 3 นาทีหลังหยุด) · <b>Filling water</b> วาล์วเติมน้ำ · <b>Return water</b> วาล์วน้ำไหลกลับ · <b>EHeater</b> ฮีตเตอร์เสริม · <b>Alarm</b> · <b>Fan</b> · <b>Crank H</b> ฮีตเตอร์ข้อเหวี่ยง · <b>Chassis H</b> ฮีตเตอร์แชสซี',keys:[['{up}{dn}','เลื่อน'],['{M}','ย้อนกลับ']]},
+ opinfo:{t:'ข้อมูลการทำงาน (Running info)',x:'ชั่วโมงเดินเครื่อง จำนวนครั้งสตาร์ท และจำนวน Alarm (รายการเป็นค่าจำลอง)',keys:[['{up}{dn}','เลื่อน'],['{M}','ย้อนกลับ']]},
+ pwmenu:{t:'จัดการรหัสผ่าน (Pw MGT)',x:'รหัสผ่านระดับ User / Engineer / System / Factory — ตัวจำลองไม่รองรับการใส่รหัสจริง',keys:[['{up}{dn}','เลือกระดับสิทธิ์'],['{S}','ใส่รหัส (จำลอง)'],['{M}','ย้อนกลับ']]},
+ pwentry:{t:'Enter your pw : (ใส่รหัสผ่าน)',x:'ใช้เมื่อเข้า <b>Set Parm</b> (รหัสที่ใช้ได้: 0000 = เข้า Set Parm ได้แต่เข้า Engineering ไม่ได้ · 1323 = เข้าได้ทุกกลุ่ม) และ Pw MGT (ไม่รองรับรหัสจริง) · ตัวเลขที่เลือกแสดงย้อนสี',keys:[['{lt}{rt}','เลื่อนหลัก'],['{up}{dn}','เปลี่ยนตัวเลข'],['{S}','ยืนยันรหัส'],['{M}','ย้อนกลับ']]},
+ timeset:{t:'ตั้งเวลานาฬิกา (Time setting)',x:'ช่องที่เลือกแสดงตัวขาวบนพื้นดำ',keys:[['{up}{dn}','ปรับค่า'],['{lt}{rt}','เลื่อนไปปี/เดือน/วัน/ชั่วโมง/นาที'],['{S}','บันทึกและกลับหน้าหลัก'],['{M}','กลับหน้าหลักโดยไม่บันทึก']]},
+ timerset:{t:'ตั้งเวลาเปิด-ปิดเครื่อง (Timer setting)',x:'ตั้งเวลาเปิด (On) เวลาปิด (Off) และอุณหภูมิได้ <b>3 ช่วงเวลา</b> ตั้งค่าได้อิสระทุกช่วง · <b>ตั้งเวลาเปิดเป็น 00:00 เพื่อยกเลิกการตั้งเวลา</b>',keys:[['{up}{dn}','ปรับค่า'],['{lt}{rt}','เลื่อนระหว่าง On / Off / Temp'],['{clock}','กดสั้น: สลับช่วงเวลา'],['{S}','บันทึกและกลับหน้าหลัก'],['{M}','กลับโดยไม่บันทึก']]},
+ faulthist:{t:'ประวัติ Alarm (Fault history)',x:'บันทึก Alarm ที่เคยเกิด พร้อมเวลา',keys:[['{up}{dn}','เลื่อนดู'],['{M}','กลับ']]},
+ curfault:{t:'Alarm ปัจจุบัน (Current fault)',x:'"No fault" = ไม่มี Alarm · ถ้ามี จะแสดงรหัส Error — ดูวิธีแก้ในแท็บ "แก้ปัญหา" และตารางรหัสในสไลด์',keys:[['{up}{dn}','เลื่อนดู Alarm อื่น'],['{M}','กลับ']]}
+};
+let lastGuide='';
+function guideFor(){
+  if(UI.screen!=='parm')return GUIDE[UI.screen];
+  const gr=PGROUPS[UI.g],c=gr.items[UI.idx],d=PDEF[c];
+  return {t:`Set Parm › ${gr.title} › ${c}`,x:`<b>${d.en}</b><br>${d.th}<br>ค่าปัจจุบัน <b>${fmtP(c,UI.edit?UI.tmp:S.P[c])}</b> · ช่วง ${d.min}–${d.max}${d.u?' '+d.u:''}<br><small>แหล่งข้อมูล: ${d.src}</small>`,
+    keys:UI.edit?[['{up}{dn}','เปลี่ยนค่า (ค่ากะพริบ)'],['{S}','บันทึกและไปพารามิเตอร์ถัดไป'],['{M}','ยกเลิกการแก้ไข']]:[['{up}{dn}','เลื่อนเลือกพารามิเตอร์ (แถวย้อนสี)'],['{S}','เริ่มแก้ไข — ค่ากะพริบ'],['{M}','ย้อนกลับ']]};
+}
+function renderGuide(){
+  const g=guideFor();const key=UI.screen+(UI.screen==='parm'?`${UI.g}:${UI.idx}:${UI.edit}:${UI.tmp}:${JSON.stringify(S.P)}`:'')+(S.lock?'L':'');if(key===lastGuide)return;lastGuide=key;
+  let h=`<h3>${g.t}</h3><div>${tok(g.x)}</div>`;
+  if(S.lock)h+=`<div class="note" style="background:#fdeceb;border-color:#e6a49d;color:#7a1f16">ขณะนี้ปุ่มถูกล็อก — กด ${K('lt')} และ ${K('rt')} <b>พร้อมกัน</b>ค้าง 3 วินาทีเพื่อปลดล็อก (ใช้ปุ่ม ◄+► ใต้จอได้)</div>`;
+  h+=g.keys.map(([k,t])=>`<div class="krow"><div class="k">${tok(k)}</div><div>${t}</div></div>`).join('');
+  if(g.sym)h+=`<div class="lcdsym">${SYM.map(([i,t])=>`<img src="${IMG[i]}" alt=""><div>${t}</div>`).join('')}</div><div class="legend" style="margin-top:6px">ไอคอนบนจอทั้งหมดมาจากไฟล์ HMI_heatpump (ของจริง)</div>`;
+  $('#pane-guide').innerHTML=h;
+}
+
+/* =====================================================================
+   Faults pane (trainee troubleshooting)
+   ===================================================================== */
+let fixOrder={};
+function renderFault(){
+  const p=$('#pane-fault');$('#fdot').style.display=S.faults.length?'inline-block':'none';
+  if(!S.faults.length){p.innerHTML=`<h3>ไม่มี Alarm</h3><div>เมื่อจอแสดง <b>ERROR</b> กะพริบ ให้กด ${K('rt')} เพื่อดูรหัส Alarm ปัจจุบัน แล้วกลับมาที่แท็บนี้เพื่อเลือกวิธีตรวจแก้ตามลำดับ</div><div class="note">ผู้สอนสามารถสร้างเหตุการณ์ผิดปกติได้จากแท็บ "ผู้สอน"</div>`;return}
+  p.innerHTML=S.faults.map(f=>{
+    if(!fixOrder[f.id]){const opts=[{t:f.fix,ok:true}];const dec=DECOY.slice().sort(()=>Math.random()-.5).slice(0,3).map(t=>({t,ok:false}));fixOrder[f.id]=[...opts,...dec].sort(()=>Math.random()-.5)}
+    const partNames=(f.parts||[]).map(id=>(document.getElementById(id)?.dataset.t||'').split('|')[0]).filter(Boolean).join(' · ');
+    const acts=f.fixed?`<div class="note" style="background:#e3f5ea;border-color:#9fd5b3;color:#17673a">แก้ไขถูกต้องแล้ว — เครื่องยังล็อกอยู่ ต้องตัดไฟแล้วจ่ายไฟใหม่</div><button class="btn red" onclick="powerCycle()">ตัดไฟ-จ่ายไฟใหม่ (Power cycle)</button>`
+      :`<div><b>เลือกวิธีแก้ไข / ตรวจสอบที่เหมาะสม:</b></div>`+fixOrder[f.id].map((o,i)=>`<button class="act" onclick="pick(this,'${f.id}',${o.ok})">${o.t}</button>`).join('');
+    return `<div class="fcard"><h4>Error ${f.code} — ${f.en}</h4><div>${f.th}</div>
+      <div style="margin-top:4px"><b>สาเหตุที่เป็นไปได้:</b><ul>${f.causes.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+      <div style="font-size:12.5px;color:#5a6a7d">ชิ้นส่วนที่เกี่ยวข้อง (กะพริบแดงในไดอะแกรม): ${partNames||'—'}<br>การ Reset: ${f.reset||'หายเองเมื่อซ่อมเสร็จ'}</div>${acts}</div>`}).join('');
+}
+function pick(btn,id,ok){btn.classList.add(ok?'good':'bad');setTimeout(()=>tryFix(id,ok),250)}
+
+/* =====================================================================
+   Lessons (Guided steps)
+   ===================================================================== */
+let LESSON=null,STEP=0,LDONE={};
+const mx=()=>S.maxSet;
+const LESSONS=[
+ {id:'power',n:'เปิด-ปิดเครื่อง',d:'ปุ่ม ON/OFF และสถานะ T.OFF / T.ON / Run',steps:[
+   {s:'กดปุ่ม {pow} (ON/OFF) แบบกดสั้น 1 ครั้ง เพื่อเปิดเครื่อง',hl:['pow'],allow:['pow'],ok:e=>S.power,why:'ให้เปิดเครื่องก่อน ด้วยปุ่ม ON/OFF'},
+   {s:'สังเกตมุมขวาล่างของจอ: เป็น <b>T.ON</b> ก่อน แล้วเปลี่ยนเป็น <b>Run</b> เมื่อ Compressor เริ่มทำงาน (รอสักครู่ — ปั๊มน้ำเริ่มก่อน Compressor)',hl:[],allow:[],tick:true,ok:e=>S.comp,why:'ขั้นนี้ให้รอและสังเกต ยังไม่ต้องกดปุ่ม'},
+   {s:'กดปุ่ม {pow} อีกครั้งเพื่อปิดเครื่อง จอจะแสดง <b>T.OFF</b>',hl:['pow'],allow:['pow'],ok:e=>!S.power,why:'ให้กดปุ่ม ON/OFF เพื่อปิดเครื่อง'}]},
+ {id:'temp',n:'ตั้งอุณหภูมิน้ำ (Set)',d:'ปุ่มลูกศรขึ้น/ลงที่หน้าหลัก ครั้งละ 1°C และค่าสูงสุดตามรุ่น',steps:[
+   {s:'ที่หน้าหลัก กด {up} 1 ครั้ง สังเกต <b>Set</b> เพิ่มขึ้น 1°C (ค่าเริ่มต้น 53°C)',hl:['up'],allow:['up','dn'],ok:e=>e.k==='up'&&S.setT>53,why:'ตั้งอุณหภูมิทำที่หน้าหลักด้วยปุ่มลูกศรขึ้น/ลง ไม่ต้องเข้าเมนู'},
+   {s:()=>`กด {up} ต่อจนถึงค่าสูงสุดของรุ่น <b>${mx()}°C</b>${S.model==='R134A'?' <small>(ระบบข้ามไปที่ '+(mx()-2)+'°C ให้เพื่อประหยัดเวลา)</small>':''}`,pre:()=>{if(S.model==='R134A')S.setT=Math.max(S.setT,mx()-2)},hl:['up'],allow:['up','dn'],ok:e=>S.setT>=mx(),why:'ให้กดลูกศรขึ้นเพื่อเพิ่มอุณหภูมิ'},
+   {s:()=>`ลองกด {up} อีก 1 ครั้ง — Set จะไม่เกิน <b>${mx()}°C</b> (รุ่น ${MODELS[MODEL].name})`,hl:['up'],allow:['up','dn'],ok:e=>e.k==='up'&&S.limitHit,why:'ลองกดลูกศรขึ้นเพื่อดูว่าค่าไม่เกินค่าสูงสุด'},
+   {s:'กด {dn} ลดค่า Set ลงมาใหม่ 1 ครั้ง',hl:['dn'],allow:['up','dn'],ok:e=>e.k==='dn'&&S.setT<mx(),why:'ให้กดลูกศรลง'}]},
+ {id:'meas',n:'ดูสถานะเครื่อง (Unit status)',d:'เมนู M → Unit status → Measured data / Switch input / Switch output / EXV opening',steps:[
+   {s:'กด {M} เข้าเมนูฟังก์ชัน (จะเห็น Unit status / Set Parm / Running info / Pw MGT)',hl:['M'],allow:['M'],ok:e=>UI.screen==='menu',why:'เริ่มจากปุ่ม M'},
+   {s:'ลูกศร → อยู่ที่ <b>Unit status</b> แล้ว กด {S} สั้นเพื่อเข้า — จะเห็นเมนูย่อย 4 รายการ',hl:['S'],allow:['S'],ok:e=>UI.screen==='ustatus',why:'เลือก Unit status แล้วกด S (สั้น)'},
+   {s:'ลูกศร → อยู่ที่ <b>Measured data</b> กด {S} เข้า แล้วกด {dn} เลื่อนดูค่าจนสุดรายการ (เห็น <b>1#Comp Curr</b> และ <b>1#Low prs</b>)',hl:['S','dn'],allow:['S','up','dn'],ok:e=>UI.screen==='meas'&&UI.scroll>=10,why:'กด S เข้า Measured data แล้วเลื่อนลง'},
+   {s:'กด {M} กลับเมนูย่อย แล้วกด {dn} เลือก <b>Switch input</b> กด {S} เข้า — ดูสถานะสวิตช์อินพุต',hl:['M','dn','S'],allow:['M','up','dn','S'],ok:e=>UI.screen==='swin',why:'ย้อนกลับด้วย M แล้วเลือก Switch input'},
+   {s:'กด {M} กลับ แล้วเลือก <b>Switch output</b> กด {S} เข้า เลื่อนดูด้วย {dn} (สังเกต Compressor / Pump / Fan)',hl:['M','dn','S'],allow:['M','up','dn','S'],ok:e=>UI.screen==='swout',why:'ย้อนกลับด้วย M แล้วเลือก Switch output'},
+   {s:'กด {M} กลับ แล้วเลือก <b>EXV opening</b> กด {S} เข้า — ดูค่าการเปิดวาล์วขยายตัว',hl:['M','dn','S'],allow:['M','up','dn','S'],ok:e=>UI.screen==='exv',why:'ย้อนกลับด้วย M แล้วเลือก EXV opening'},
+   {s:'กด {M} ย้อนกลับ (อาจต้องกดหลายครั้ง) จนกลับหน้าหลัก',hl:['M'],allow:['M','up','dn'],ok:e=>UI.screen==='main',why:'ใช้ปุ่ม M ย้อนกลับ'}]},
+ {id:'parm',n:'ตั้งค่าพารามิเตอร์ (Set Parm)',d:'M → Set Parm → ใส่รหัส → Running → แก้ A01 (ผลต่างอุณหภูมิ Compressor)',steps:[
+   {s:'กด {M} เข้าเมนู แล้วกด {dn} ให้ลูกศร → อยู่ที่ <b>Set Parm</b>',hl:['M','dn'],allow:['M','dn','up'],ok:e=>UI.screen==='menu'&&UI.idx===1,why:'เปิดเมนูด้วย M แล้วเลื่อนด้วยลูกศรลง'},
+   {s:'กด {S} สั้นเพื่อเข้า — จอขึ้น <b>Enter your pw :</b>',hl:['S'],allow:['S'],ok:e=>UI.screen==='pwentry',why:'กด S เพื่อเข้า'},
+   {s:()=>`ใส่รหัส <b>1323</b> (รหัส 0000 ก็เข้าได้ แต่เข้า Engineering ไม่ได้) · หรือใช้ {up}/{dn} เปลี่ยนตัวเลข · {rt} เลื่อนหลัก แล้วกด {S}`,hl:['up','rt','S'],allow:['up','dn','lt','rt','S'],ok:e=>UI.screen==='parmmenu',why:'ใส่รหัส 0000 หรือ 1323 แล้วกด S'},
+   {s:'ลูกศร → อยู่ที่ <b>Running</b> กด {S} เข้า — แถว <b>A01</b> แสดงย้อนสี',hl:['S'],allow:['S'],ok:e=>UI.screen==='parm'&&UI.g===0,why:'กด S เพื่อเข้ากลุ่ม Running'},
+   {s:'กด {S} เพื่อแก้ไข A01 (ค่ากะพริบ) แล้วกด {up} เพิ่มค่า 1 ครั้ง',hl:['S','up'],allow:['S','up','dn'],ok:e=>UI.screen==='parm'&&UI.edit&&UI.tmp>S.P.A01,why:'กด S ให้ค่ากะพริบ แล้วปรับด้วยลูกศรขึ้น'},
+   {s:'กด {S} เพื่อบันทึก — ลูกศรย้อนสีจะเลื่อนไปที่ A02',hl:['S'],allow:['S','up','dn'],ok:e=>UI.screen==='parm'&&!UI.edit&&UI.idx===1,why:'กด S เพื่อบันทึกและไปตัวถัดไป (M = ยกเลิกโดยไม่บันทึก)'},
+   {s:'กด {M} ย้อนกลับ (หลายครั้ง) จนกลับหน้าหลัก',hl:['M'],allow:['M'],ok:e=>UI.screen==='main',why:'ใช้ปุ่ม M ย้อนกลับ'}]},
+ {id:'clock',n:'ตั้งเวลานาฬิกา',d:'ปุ่มนาฬิกา (กดสั้น) · ตั้งให้ตรงเวลาจริง',steps:[
+   {s:'กดปุ่ม {clock} แบบ <b>กดสั้น</b> เพื่อเข้าตั้งเวลา',hl:['clock'],allow:['clock'],ok:e=>UI.screen==='timeset',why:'ให้กดปุ่มนาฬิกาสั้นๆ'},
+   {s:'กด {up}/{dn} ปรับค่าของช่อง <b>ปี</b> (ช่องที่เลือกเป็นตัวขาวบนพื้นดำ)',hl:['up','dn'],allow:['up','dn'],ok:e=>UI.screen==='timeset'&&UI.edited,why:'ปรับค่าด้วยลูกศรขึ้น/ลง'},
+   {s:'กด {rt} เลื่อนไปช่องถัดไป (เดือน → วัน → ชั่วโมง → นาที) แล้วปรับค่า',hl:['rt'],allow:['up','dn','lt','rt'],ok:e=>UI.screen==='timeset'&&UI.f>=1,why:'ใช้ลูกศรซ้าย/ขวาเลื่อนช่อง'},
+   {s:'กด {S} เพื่อบันทึกและกลับหน้าหลัก',hl:['S'],allow:['up','dn','lt','rt','S'],ok:e=>UI.screen==='main',why:'กด S เพื่อบันทึก (M = ออกโดยไม่บันทึก)'}]},
+ {id:'timer',n:'ตั้งเวลาเปิด-ปิดเครื่อง',d:'ปุ่มนาฬิกา (กดค้าง) · ยกเลิกโดยตั้งเวลาเปิดเป็น 00',steps:[
+   {s:'กดปุ่ม {clock} <b>ค้างไว้</b> จนแถบเต็ม เพื่อเข้า Timer setting',hl:['clock'],allow:['clock:long'],ok:e=>UI.screen==='timerset',why:'ต้องกดค้าง ไม่ใช่กดสั้น'},
+   {s:'กด {up}/{dn} ปรับเวลาเปิด (On) ให้เป็นอย่างน้อย 1 นาทีข้างหน้า',hl:['up','dn'],allow:['up','dn','lt','rt'],ok:e=>UI.screen==='timerset'&&UI.edited,why:'ปรับค่าด้วยลูกศรขึ้น/ลง'},
+   {s:'กด {rt} เลื่อนไปปรับเวลาปิด (Off) และอุณหภูมิ (Temp)',hl:['rt'],allow:['up','dn','lt','rt'],ok:e=>UI.screen==='timerset'&&UI.f>=2,why:'ใช้ลูกศรซ้าย/ขวาเลื่อนระหว่างพารามิเตอร์'},
+   {s:'กด {clock} <b>สั้น</b> เพื่อสลับไปตั้งช่วงเวลาที่ 2 (มีทั้งหมด 3 ช่วง ตั้งได้อิสระ)',hl:['clock'],allow:['up','dn','lt','rt','clock'],ok:e=>UI.screen==='timerset'&&UI.switched,why:'กดปุ่มนาฬิกาสั้นเพื่อสลับช่วง'},
+   {s:'กด {S} เพื่อบันทึกและกลับหน้าหลัก — เมื่อถึงช่วงเวลา ไอคอนนาฬิกาจะติดบนจอ',hl:['S'],allow:['up','dn','lt','rt','clock','S'],ok:e=>UI.screen==='main',why:'กด S เพื่อบันทึก'},
+   {s:'<b>ยกเลิกตั้งเวลา:</b> กด {clock} ค้าง → ตั้ง On = 00:00 ทั้ง 3 ช่วง → กด {S} บันทึก',hl:['clock'],allow:['clock:long','up','dn','lt','rt','clock','S','M'],ok:e=>UI.screen==='main'&&!S.timers.some(p=>p.onH||p.onM)&&S.timers.length,why:'ตั้งเวลาเปิดให้เป็น 00 เพื่อปิดการตั้งเวลา'}]},
+ {id:'lock',n:'ล็อก / ปลดล็อกปุ่ม',d:'กดลูกศรซ้ายและขวาพร้อมกันค้าง 3 วินาที',steps:[
+   {s:'กด {lt} และ {rt} <b>พร้อมกันค้าง 3 วินาที</b> จนแถบเต็ม (บนหน้าจอใช้ปุ่ม ◄+► ใต้จอ · บนคีย์บอร์ดกด ← และ → ค้างพร้อมกัน) — จะมีไอคอนกุญแจขึ้นบนจอ',hl:['lt','rt'],allow:['lock:long','lt:long','rt:long'],ok:e=>S.lock,why:'ต้องกดลูกศรซ้ายและขวาพร้อมกัน ค้าง 3 วินาที'},
+   {s:'ลองกด {up} — ไม่มีผลใดๆ เพราะปุ่มถูกล็อก',hl:['up'],allow:['up'],lockedOk:true,ok:e=>S.lock&&e.k==='up',why:'ลองกดลูกศรขึ้น'},
+   {s:'กด {lt} และ {rt} <b>พร้อมกันค้าง 3 วินาที</b> อีกครั้งเพื่อปลดล็อก (ไอคอนกุญแจดับ)',hl:['lt','rt'],allow:['lock:long','lt:long','rt:long'],lockedOk:true,ok:e=>!S.lock,why:'ปลดล็อกด้วยวิธีเดียวกัน'}]},
+ {id:'level',n:'ระดับน้ำในถังและ Alarm น้ำขาด',d:'ใช้แผง "ระดับน้ำในถัง" ใต้ไดอะแกรม · ดูไอคอนระดับน้ำและ Error 19',steps:[
+   {s:'กดปุ่ม <b>ปิดน้ำประปา (น้ำไม่เข้า)</b> และ <b>เปิดก๊อกใช้น้ำร้อน</b> ในแผงใต้ไดอะแกรม',pre:()=>{S.wl=Math.max(S.wl,60)},hl:[],allow:[],tick:true,ok:e=>S.draw&&S.supplyOff,why:'ใช้ปุ่มในแผงระดับน้ำใต้ไดอะแกรม'},
+   {s:'สังเกตระดับน้ำลดลง: ต่ำกว่าสวิตช์สูง ไอคอนระดับน้ำเปลี่ยน · ต่ำกว่าสวิตช์ต่ำ จอขึ้น <b>ERROR</b> กะพริบ และมีแถบ ALARM สีแดง (Error 19)',hl:[],allow:[],tick:true,ok:e=>S.faults.some(f=>f.id==='e19'),why:'รอให้น้ำลดต่ำกว่าสวิตช์ระดับต่ำ'},
+   {s:'กด {rt} สั้นเพื่อดู <b>Current fault</b> แล้วกด {M} กลับหน้าหลัก',hl:['rt','M'],allow:['rt','M','up','dn'],ok:e=>UI.screen==='main'&&e.k==='M',why:'กดลูกศรขวาดู Alarm แล้วกด M'},
+   {s:'กด <b>ปิดก๊อกน้ำร้อน</b> และ <b>เปิดน้ำประปา</b> — วาล์วเติมน้ำจะเติมจนน้ำถึงสวิตช์ต่ำ แล้ว Error 19 หายเอง',hl:[],allow:[],tick:true,ok:e=>!S.faults.some(f=>f.id==='e19')&&!S.draw&&!S.supplyOff,why:'ปิดก๊อกและเปิดน้ำประปาแล้วรอ'}]},
+ {id:'defrost',n:'บังคับละลายน้ำแข็ง',d:'ปุ่มละลายน้ำแข็ง (เกล็ดหิมะ) กดค้าง 3 วินาที — ต้องเปิดเครื่องและ Compressor ทำงานอยู่',steps:[
+   {s:'<small>(ระบบเตรียมเครื่องให้อัตโนมัติ)</small> รอให้เครื่องเปิดและขึ้น <b>Run</b>',pre:()=>{S.power=true;S.startT=6;S.tank=Math.min(S.tank,S.setT-15)},hl:[],allow:[],tick:true,ok:e=>S.comp,why:'ขั้นนี้ให้รอจนขึ้น Run'},
+   {s:'กดปุ่ม {df} <b>ค้าง 3 วินาที</b> — จอแสดง <b>DF กะพริบ</b>',hl:['df'],allow:['df:long'],ok:e=>S.df!=='off',why:'ต้องกดค้าง 3 วินาที'},
+   {s:'รอ 4 วินาที — เมื่อเครื่องเริ่มละลายน้ำแข็งจริง <b>DF จะติดค้าง</b> (สังเกตพัดลมหยุด สีท่อสลับในไดอะแกรม)',hl:[],allow:[],tick:true,ok:e=>S.df==='on',why:'รอและสังเกต'},
+   {s:'กดปุ่ม {df} ค้าง 3 วินาทีอีกครั้งเพื่อออกจากการละลายน้ำแข็ง',hl:['df'],allow:['df:long'],ok:e=>S.df==='off',why:'กดปุ่มเดิมค้างเพื่อออก'}]},
+ {id:'heater',n:'ฮีตเตอร์ไฟฟ้าเสริม',d:'ปุ่มฮีตเตอร์ กดค้าง 4 วินาที',steps:[
+   {s:'<small>(ระบบเปิดเครื่องให้)</small> กดปุ่ม {heat} <b>ค้าง 4 วินาที</b> — ไอคอนฮีตเตอร์ติดบนจอ',pre:()=>{S.power=true},hl:['heat'],allow:['heat:long'],ok:e=>S.heater,why:'ต้องกดค้าง 4 วินาที'},
+   {s:'กด {heat} ค้าง 4 วินาทีอีกครั้งเพื่อหยุดฮีตเตอร์',hl:['heat'],allow:['heat:long'],ok:e=>!S.heater,why:'กดปุ่มเดิมเพื่อหยุด'}]},
+ {id:'alarm1',n:'รับมือ Alarm: เซ็นเซอร์ถัง (Error 07)',d:'อ่านรหัสบนจอ → เลือกวิธีแก้ (Reset อัตโนมัติ)',steps:[
+   {s:'<small>(ระบบจำลองเหตุการณ์ให้)</small> สังเกตจอ: <b>ERROR</b> กะพริบ และค่า Tank เป็น <b>---</b>',pre:()=>{S.power=true;injectFault('e07',true)},hl:[],allow:[],ok:e=>true,wait:true,why:'สังเกตจอก่อน'},
+   {s:'กด {rt} เพื่อดู Alarm ปัจจุบัน (Current fault)',hl:['rt'],allow:['rt'],ok:e=>UI.screen==='curfault',why:'กดลูกศรขวา (สั้น)'},
+   {s:'ไปที่แท็บ <b>แก้ปัญหา</b> ด้านขวา แล้วเลือกวิธีแก้ไขที่ถูกต้อง',hl:[],allow:['M','up','dn'],tab:'fault',ok:e=>e.k==='fixok',why:'เลือกวิธีแก้ในแท็บ "แก้ปัญหา"'},
+   {s:'Alarm หายเองหลังแก้ไข — กด {M} กลับหน้าหลักเพื่อตรวจว่าไม่มี ERROR',hl:['M'],allow:['M'],ok:e=>UI.screen==='main'&&!S.faults.length,why:'กด M กลับหน้าหลัก'}]},
+ {id:'alarm2',n:'รับมือ Alarm: แรงดันสูง (Error 21 — ล็อกเครื่อง)',d:'ต้องแก้ไขแล้ว "ตัดไฟ-จ่ายไฟใหม่"',steps:[
+   {s:'<small>(ระบบจำลองเหตุการณ์ให้)</small> เครื่องหยุดและแสดง <b>ERROR</b> — กด {rt} ดูรหัส',pre:()=>{S.power=true;injectFault('e21',true)},hl:['rt'],allow:['rt'],ok:e=>UI.screen==='curfault',why:'กดลูกศรขวา (สั้น)'},
+   {s:'ที่แท็บ <b>แก้ปัญหา</b> เลือกวิธีแก้ที่ถูกต้อง',hl:[],allow:['M','up','dn'],tab:'fault',ok:e=>e.k==='fixok',why:'เลือกวิธีแก้ในแท็บ "แก้ปัญหา"'},
+   {s:'Error 21 ต้อง <b>ตัดไฟ-จ่ายไฟใหม่</b> หลังซ่อม — กดปุ่มในแท็บ "แก้ปัญหา"',hl:[],allow:[],tab:'fault',ok:e=>e.k==='cycle'&&!S.faults.length,why:'กดปุ่ม "ตัดไฟ-จ่ายไฟใหม่" ในแท็บแก้ปัญหา'}]}
+];
+function allowed(k,long){
+  const st=LESSON.steps[STEP];if(!st)return true;
+  const a=st.allow||[];const id=k+(long?':long':'');
+  const base=a.includes(id);
+  if(S.lock&&st.lockedOk)return a.includes(id);
+  if(base)return true;
+  const need=st.allow.length?st.allow.map(x=>x.replace(':long',x.includes(':long')?' (กดค้าง)':'')).join(' / '):'ยังไม่ต้องกดปุ่ม';
+  bWarn(`⚠ ยังไม่ใช่ขั้นนี้ — ${st.why||''}`);wrongCount++;return false;
+}
+function bWarn(t){$('#bWarn').textContent=t;clearTimeout(bWarn.t);bWarn.t=setTimeout(()=>$('#bWarn').textContent='',4000)}
+function startLesson(i){S.compRest=0;
+  LESSON=LESSONS[i];STEP=0;wrongCount=0;GUIDED=true;setMode(true,true);
+  // reset to clean state
+  const keep=S.model;S=newState(keep);setTimeout(renderSimPanel,0);lastAB='';fixOrder={};go('main');TR.length=0;lastGuide='';
+  enterStep();showTab('guide');
+}
+function enterStep(){
+  const st=LESSON.steps[STEP];
+  if(!st){finishLesson();return}
+  if(st.pre)st.pre();
+  const sTxt=typeof st.s==='function'?st.s():st.s;
+  $('#banner').classList.add('show');
+  $('#bTitle').textContent=`บทเรียน: ${LESSON.n} — ขั้นที่ ${STEP+1}/${LESSON.steps.length}`;
+  $('#bStep').innerHTML=tok(sTxt);$('#bWarn').textContent='';
+  hintKeys(st.hl||[]);
+  if(st.tab)showTab(st.tab);
+  if(st.wait){setTimeout(()=>{if(LESSON&&LESSON.steps[STEP]===st)nextStep()},3500)}
+}
+function nextStep(){STEP++;enterStep()}
+function finishLesson(){
+  LDONE[LESSON.id]=true;hintKeys([]);
+  $('#bTitle').textContent=`จบบทเรียน: ${LESSON.n}`;
+  $('#bStep').innerHTML=`ทำครบทุกขั้นแล้ว  · กดผิดลำดับ/เลือกผิด <b>${wrongCount}</b> ครั้ง`;
+  $('#bSkip').style.display='none';LESSON=null;renderLessons();
+}
+function checkStep(ev){
+  if(!LESSON)return;const st=LESSON.steps[STEP];if(!st||st.wait)return;
+  if(ev.k==='tick'&&!st.tick)return;
+  if(st.ok(ev))nextStep();
+}
+$('#bSkip').onclick=()=>{if(LESSON)nextStep()};
+$('#bStop').onclick=()=>{LESSON=null;hintKeys([]);$('#banner').classList.remove('show');$('#bSkip').style.display='';setMode(false)};
+$('#bHint').onclick=()=>{if(!LESSON)return;const st=LESSON.steps[STEP];bWarn('คำใบ้: '+(st.why||'')+(st.hl&&st.hl.length?' — ดูปุ่มที่กะพริบสีส้มบนตัวเครื่อง':''))};
+function renderLessons(){
+  $('#pane-lessons').innerHTML=`<h3>บทเรียนทีละขั้น</h3><div style="margin-bottom:6px">เลือกบทเรียน ระบบจะบอกปุ่มที่ต้องกดและเตือนเมื่อกดผิดลำดับ (ปุ่มที่ถูกจะกะพริบสีส้ม)</div>`+
+   LESSONS.map((l,i)=>`<div class="lesson ${LDONE[l.id]?'done':''}" onclick="startLesson(${i})"><div class="n">${LDONE[l.id]?'✓':i+1}</div><div><b>${l.n}</b><small>${l.d}</small></div></div>`).join('');
+}
+
+/* ---------- events ---------- */
+function emit(ev){checkStep(ev)}
+
+/* =====================================================================
+   Instructor tab
+   ===================================================================== */
+function openInst(){$('#instTab').style.display='';showTab('inst');renderInst(true)}
+let INST_OK=false;
+function renderInst(gate){
+  const p=$('#pane-inst');
+  if(!INST_OK){p.innerHTML=`<h3>แผงผู้สอน</h3><div class="pin"><input id="pin" type="password" placeholder="PIN" maxlength="8"><button class="btn" id="pinOk">เข้า</button></div><div class="legend">PIN เริ่มต้น 1234 (ผู้สอนเปลี่ยนได้ที่ค่า INSTRUCTOR_PIN ในไฟล์) — เปิดแผงนี้ด้วย Ctrl+Shift+I</div>`;
+    $('#pinOk').onclick=()=>{if($('#pin').value===INSTRUCTOR_PIN){INST_OK=true;renderInst()}else{$('#pin').value='';$('#pin').placeholder='ผิด'}};$('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('#pinOk').click()});return}
+  p.innerHTML=`<h3>แผงผู้สอน — จำลองเหตุการณ์ (Fault injection)</h3>
+   <div class="igrid">${FAULTS.map(f=>`<button class="btn alt" onclick="injectFault('${f.id}')">Error ${f.code}<br><small>${f.en}</small></button>`).join('')}</div>
+   <h3 style="margin-top:12px">สถานการณ์ที่ทำให้เกิด Alarm เอง</h3>
+   <button class="btn alt" onclick="S.flow=.3;toast('จำลอง: น้ำไหลน้อย (วาล์วปิดบางส่วน/กรอง Y ตัน) — น้ำออกจะร้อนจนเกินและเกิด Error 16')">น้ำไหลน้อย → Error 16</button>
+   <button class="btn alt" onclick="S.flow=1;S.supplyOff=false;S.draw=false;S.loStuck=false;S.hiStuck=false;S.wl=Math.max(S.wl,60);renderSimPanel();toast('คืนค่าการไหล/ระดับน้ำปกติ')">คืนค่าปกติ</button>
+   <h3 style="margin-top:12px">ควบคุมการจำลอง</h3>
+   <div class="legend" style="margin:0 0 6px">รหัสผ่านเข้า Set Parm: <b>0000</b> (เข้า Engineering ไม่ได้) หรือ <b>1323</b> (เข้าได้ทุกกลุ่ม) — ยืนยันจากผู้ใช้</div>
+   <label class="sl">อุณหภูมิอากาศภายนอก: <b id="ambV">${S.amb}</b> °C <small>(ต่ำกว่า 3°C เริ่มป้องกันน้ำแข็ง · ครีบ &lt; −1°C สะสม 45 นาทีจึงละลายน้ำแข็ง)</small></label><input type="range" id="amb" min="-20" max="45" value="${S.amb}">
+   <label class="sl">ความเร็วการจำลอง: <b id="spV">x${SPEED}</b> <small>(x1 · x5 · x10 · x20 — นาฬิกา อุณหภูมิ และตัวจับเวลาทั้งหมดเร็วขึ้นตามนี้)</small></label><input type="range" id="sp" min="0" max="3" step="1" value="${[1,5,10,20].indexOf(SPEED)<0?0:[1,5,10,20].indexOf(SPEED)}"><div style="display:flex;justify-content:space-between;font-size:11px;color:#6a7a8c;margin-top:-2px"><span>x1</span><span>x5</span><span>x10</span><span>x20</span></div>
+   <label class="sl">หน่วงก่อน Compressor เริ่มใหม่หลังหยุด: <b id="crV">${COMP_REST}</b> วินาที <small>(0–600 · กันการตัด-ต่อถี่ · พัดลมเดินก่อน Compressor ${FAN_PRE} วินาทีทุกครั้ง)</small></label><input type="range" id="cr" min="0" max="600" step="10" value="${COMP_REST}">
+   <div style="margin-top:8px"><button class="btn" onclick="S.tank=Math.max(S.amb,S.tank-8);S.wl=Math.max(0,S.wl-25);toast('จำลอง: ใช้น้ำร้อน — Tank ลดลง 8°C และระดับน้ำลดลง (วาล์วเติมน้ำจะเปิด)')">ใช้น้ำร้อน (Tank −8°C)</button>
+   <button class="btn red" onclick="clearAlarms();toast('ล้าง Alarm ทั้งหมด')">ล้าง Alarm ทั้งหมด</button>
+   <button class="btn alt" onclick="powerCycle()">ตัดไฟ-จ่ายไฟใหม่</button>
+   <button class="btn alt" onclick="MUTE=!MUTE;this.textContent=MUTE?'เปิดเสียงปุ่ม':'ปิดเสียงปุ่ม'">${MUTE?'เปิดเสียงปุ่ม':'ปิดเสียงปุ่ม'}</button>
+   <button class="btn alt" onclick="resetAll()">รีเซ็ตตัวจำลอง</button></div>`;
+  $('#amb').oninput=e=>{S.amb=+e.target.value;$('#ambV').textContent=S.amb};
+  $('#cr').oninput=e=>{COMP_REST=+e.target.value;$('#crV').textContent=COMP_REST;if(S.compRest>COMP_REST)S.compRest=COMP_REST};
+  $('#sp').oninput=e=>{SPEED=[1,5,10,20][+e.target.value];$('#spV').textContent='x'+SPEED};
+}
+function resetAll(){S=newState(MODEL);setTimeout(renderSimPanel,0);lastAB='';fixOrder={};TR.length=0;go('welcome');setTimeout(()=>go('main'),1800);lastGuide='';renderFault();toast('รีเซ็ตตัวจำลองแล้ว')}
+
+/* =====================================================================
+   Notes (assumptions)
+   ===================================================================== */
+function renderNotes(){
+  $('#pane-notes').innerHTML=`<h3>ข้อสมมติของตัวจำลอง</h3>
+  <div class="note" style="margin-top:0">ตัวจำลองนี้ใช้เพื่อการฝึกอบรม ค่าและพฤติกรรมต่อไปนี้ <b>ไม่ได้มาจากผู้ผลิต</b> เป็นค่าประมาณเพื่อให้เห็นภาพ</div>
+  <ol class="as">
+   <li>Set สูงสุด: R-410A = 55°C, R-134a = 75°C (ตามที่ผู้จัดทำกำหนด) · Set ต่ำสุด 10°C (ค่าจำลอง) · ค่าเริ่มต้น 53°C ตามคู่มือรุ่น R-410A</li>
+   <li>อุณหภูมิน้ำออกสูงสุด 60°C (R-410A) / 80°C (R-134a) ตามแค็ตตาล็อก ใช้เป็นเกณฑ์เกิด Error 16 ในตัวจำลอง</li>
+   <li>อัตราการร้อนขึ้นของน้ำ ΔT น้ำเข้า-ออก (≈5.5°C) และการหน่วงเวลาสตาร์ท (8 วินาที) เป็นค่าจำลอง · Compressor ควบคุมด้วยอุณหภูมิน้ำไหลกลับ (Return) ตามไฟล์ Logic Controls ข้อ 7 · ผลต่างอุณหภูมิเริ่ม-หยุดใช้ค่า A01 (3°C จากรูปเครื่องจริง) · ฮีตเตอร์เสริมเริ่มเองเมื่ออากาศ ≤ A03 (5°C จากรูป) ขณะเครื่องต้องการความร้อน</li>
+   <li>ตามไฟล์ HeatPump_Logic_Controls: <b>Liquid injection</b> เปิด &gt;110°C ปิด &lt;100°C · <b>Discharge protection</b> &gt;125°C หยุด Compressor, &lt;85°C เริ่มใหม่, 3 ครั้ง/ชม. ล็อก (แสดงเป็น Error 17) รีเซ็ตด้วยปิด-เปิดไฟ · <b>Antifreeze</b> อากาศ &lt;3°C ปั๊มเดิน 1 นาที ถ้าน้ำออก &gt;15°C หยุด ไม่เช่นนั้นเดินต่อ 4 นาที ถ้ายัง &lt;15°C เดิน Compressor จนน้ำออก &gt;20°C · <b>Defrost</b> ครีบ &lt;−1°C สะสม 45 นาที ออกเมื่อครีบ 12°C · <b>Level sensor</b> ไม่บังคับ ลัด 2 ขั้วได้</li>
+   <li>Discharge &gt;125°C ครั้งที่ 1–2: แจ้ง Error 17 ที่จอ และเคลียร์เองเมื่อ &lt;85°C แล้วเริ่มใหม่หลังหน่วง 20 วินาที (เวลาหน่วงเป็นค่าสมมติ) · ครั้งที่ 3 ใน 1 ชม. ล็อกต้องปิด-เปิดไฟ · อากาศ &lt;−15°C แจ้ง Error 77 (Air temperature overlow ตามไฟล์ Protocol) ห้าม Compressor แต่ปั๊มเดินกันน้ำแข็ง หายเองเมื่อ ≥−13°C (ค่าหายเองและการเดินปั๊มเป็นค่าสมมติ) · ค่าสมมติของส่วนนี้: (1) 1#Spr V ในหน้า Switch output ตีความเป็นโซลินอยด์ Liquid injection (2) Liquid injection ลด Discharge ≈22°C (3) ภาระที่ทำให้ Discharge สูงเป็นปุ่มจำลอง (+35 / +75°C) (4) Antifreeze หลังพักจะตรวจซ้ำทุก 10 นาที และไม่ทำงานเมื่อมี Alarm (5) Defrost ใช้เวลาขั้นต่ำ 20 วินาที สูงสุด 10 นาที (6) ล็อกจาก Discharge แสดงเป็น Error 17 (รอไฟล์ error diagnose จากผู้ผลิต)</li>
+   <li>เวลากดค้างปุ่มนาฬิกา (ตั้งเวลาเปิด-ปิด) = 3 วินาที เป็นค่าจำลอง (คู่มือระบุเพียง "กดค้าง") · ตัวจำลองมี 3 ช่วงเวลา และถือว่า On = 00:00 คือยกเลิกการตั้งเวลา</li>
+   <li>ชื่อเมนูหลัก (Unit status → Measured data / Switch input / Switch output / EXV opening ตามผังที่ผู้ใช้ส่งมา, Set Parm / Running info / Pw MGT), หน้า Set Parm (Enter your pw / Running / Filling water / Return water / Engineering), หน้า Running และ Mod-Filling water, ชื่อรายการใน Data และ 11 รายการใน SW output ตามรูปเครื่องจริงที่ผู้ใช้ส่งมา · รหัสและชื่อพารามิเตอร์ A01–D05 ตามไฟล์ Communication Protocol -R1</li>
+   <li><b>ที่เป็นค่าสมมติ:</b> (1) โมเดล EEV: ช่องเปิดที่ต้องการตามภาระ, ช่องเปิดเริ่มต้น 60%, อัตราปรับ 2 สเต็ป/วินาทีต่อ 1 K, ต่ำสุด 40 P, ละลายน้ำแข็ง 450 P และผลของ SH ต่อ Discharge เป็นค่าสมมติ (Max 500 P และเป้า SH 11 K ตามผู้ใช้กำหนด) · ตารางความดันอิ่มตัว R-410A/R-134a เป็นค่ามาตรฐานโดยประมาณ และชื่อหัวข้อของหน้า Measured data / Switch input / Switch output (2) ตำแหน่ง LP switch / LP sensor / HP switch ในไดอะแกรมเป็นแผนผังหลักการ · หน้า Pw MGT เป็นการจำลอง (ไม่รองรับรหัสจริง) (3) วิธีแก้ค่าพารามิเตอร์ใช้ตามคู่มือ 4b: S → ค่ากะพริบ → ▲▼ → S บันทึกและไปตัวถัดไป · M ยกเลิก (4) ค่าเริ่มต้น/ช่วงของพารามิเตอร์ที่ไม่มีในรูปหรือไฟล์ (ระบุในคำอธิบายแต่ละพารามิเตอร์ขณะใช้งาน) (5) ชื่อรายการและความหมาย On/Off ของ SW input (สร้างจากรายการสวิตช์ในไฟล์ Protocol) (6) พฤติกรรมวาล์วเติมน้ำ B01–B03 โหมดอุณหภูมิ/เวลา และวาล์วน้ำไหลกลับ C01–C03 (7) 1#Spr V = Off เสมอ · Crank H = On เมื่อ Compressor หยุดและอากาศ &lt; 15°C · Chassis H = On เมื่ออากาศ ≤ A06 · ระดับน้ำเพิ่มจนเต็มใน 15 วินาทีเมื่อวาล์วเติมน้ำเปิด</li>
+   <li>ค่าใน Data: 1#Y1 แสดง 99°C และ 1# aux fin แสดง 0.0°C ตามรูปเครื่องจริง · กระแส Compressor (≈16 A ที่ Tank 44°C ตามรูป), แรงดันต่ำ (คำนวณจากอุณหภูมิระเหยด้วยสูตรประมาณ) และอุณหภูมิระเหย (Suction−2.5°C) เป็นค่าประมาณ · อุณหภูมิครีบ/ท่อดูดปรับตามรูปเครื่องจริงที่จุดทำงานเดียว · Water supply ตั้งให้อยู่ระหว่าง Return และ Outlet (~65% ของส่วนต่าง) ตามรูปเครื่องจริงเช่นกัน</li>
+   <li>ปั๊มน้ำเริ่มก่อน Compressor (หน่วง 8 วินาที) และหยุดหลัง Compressor หยุด 3 นาที ตามที่ผู้ใช้แจ้ง · ตำแหน่ง Y-filter / ปั๊ม / Flow switch / Sensor ในไดอะแกรมเป็นแผนผังหลักการ ไม่ใช่แบบติดตั้งจริง</li>
+   <li>ข้อความมุมขวาล่าง T.OFF / T.ON / Run และ Hot / Antf ตามหน้าจอเครื่องจริงที่ถ่ายมา ส่วนความหมายตามคู่มือ HMI คือ ON/RUN/OFF</li>
+   <li>Alarm ชนิดล็อก (เกิดครบ 3 ครั้ง/ชั่วโมง) จำลองให้ล็อกทันทีเมื่อเกิด · รายการแก้ไขสรุปจากตารางรหัส Error · ชิ้นส่วนที่เกี่ยวข้อง จับคู่โดยผู้จัดทำสไลด์ ไม่ใช่ข้อมูลผู้ผลิต</li>
+   <li>ล็อกหน้าจออัตโนมัติเมื่อไม่มีการกดปุ่ม 3 นาที (ตามที่ผู้ใช้แจ้ง) — ตัวจำลองให้กลับหน้าหลักก่อนล็อกเพื่อให้เห็นไอคอนกุญแจ · นับตามความเร็วจำลองของผู้สอน · ปิดการทำงานระหว่างบทเรียนแบบทีละขั้น</li>
+   <li>ตำแหน่งชิ้นส่วนตามแบบประกอบที่ผู้ใช้ส่ง: ท่อของเหลวจาก Double-pipe HX → Filter → T-tee (แยกไป Solenoid valve NC → Capillary tube → ท่อดูด (Suction line)) → EXV → Filter → คอยล์ · LP transducer อยู่ท่อดูดใกล้ Four-way valve · Pressure switch (4.3/3.3 MPa OFF/ON) อยู่ท่อจ่ายใกล้ Four-way valve (แสดงเป็น HP switch) · ตำแหน่งในไดอะแกรมเป็นแผนผังหลักการ · T-supply/T-out สูงกว่า T-ret ≈5°C · ปั๊มน้ำเสีย: Flow switch ไม่ทำงานเกิน 5 วินาที → Error 27 (หน่วงเวลาเป็นค่าสมมติ) และ Compressor เดินได้เฉพาะเมื่อ Flow switch ทำงาน</li>
+   <li>ลำดับสตาร์ท Compressor: ปั๊มน้ำเดิน 8 วินาที → Flow switch ทำงาน → พ้นเวลาหน่วงหลังหยุด (ผู้สอนปรับได้ 0–600 วินาที ค่าเริ่มต้น 180 วินาทีเป็นค่าสมมติ) → <b>พัดลมเดินก่อน 10 วินาที</b> → Compressor เดิน · หน่วงเริ่มนับทุกครั้งที่ Compressor หยุด (ถึงจุดตั้ง ปิดเครื่อง Alarm หรือ Discharge protection) · เริ่มบทเรียนจะข้ามการหน่วง</li>
+   <li>ระดับน้ำ: สวิตช์ระดับสูงอยู่ที่ 80% และระดับต่ำที่ 20% ของถัง · เติมน้ำ 2%/วินาที ใช้น้ำ 5%/วินาที · น้ำประปา 28°C ผสมทำให้ Tank ลดลง — ค่าสมมติทั้งหมด · Error 19 (สวิตช์ทั้งสองไม่ทำงาน) และ Error 20 (สูงทำงานแต่ต่ำไม่ทำงาน) เกิดและหายเองตามสถานะสวิตช์ · แถบ ALARM สีแดงและเสียงเตือน (เมื่อเปิดเสียง) เป็นส่วนของตัวจำลอง ไม่ใช่ของเครื่องจริง</li>
+   <li>ฟังก์ชันฮีตเตอร์เสริมใช้ได้เมื่อเครื่องต่อกับเครื่องหลักเท่านั้น (ตามคู่มือ) — ตัวจำลองถือว่าต่อพร้อมใช้</li>
+  </ol>
+  <div class="legend" style="margin-top:8px">ปุ่ม ไอคอนบนจอ และผังเมนูอ้างอิงจากไฟล์ HMI_heatpump · ตารางรหัสแจ้งเตือนอ้างอิงจากคู่มือ V15</div>`;
+}
+
+/* =====================================================================
+   UI wiring
+   ===================================================================== */
+function showTab(n){$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===n));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+n))}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='inst'){renderInst()}showTab(b.dataset.p)});
+$('#instBtn').onclick=openInst;
+function setMode(g,silent){GUIDED=g;$$('#modeSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.g==='1')===g));if(g&&!silent)showTab('lessons');if(!g){$('#banner').classList.remove('show');LESSON=null;hintKeys([])}}
+$('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g==='1'){setMode(true);showTab('lessons')}else setMode(false)});
+$('#modelSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MODEL=b.dataset.m;$$('#modelSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  const amb=S.amb;S=newState(MODEL);S.amb=amb;setTimeout(renderSimPanel,0);lastAB='';fixOrder={};TR.length=0;go('welcome');setTimeout(()=>go('main'),1800);lastGuide='';renderFault();toast(`เลือกรุ่น ${MODELS[MODEL].name}: Set สูงสุด ${S.maxSet}°C · น้ำออกสูงสุด ${S.maxOut}°C`)});
+
+/* ---------- boot ---------- */
+S=newState(MODEL);go('welcome');setTimeout(()=>{if(UI.screen==='welcome')go('main')},2200);
+renderLessons();renderNotes();renderFault();renderSimPanel();
+let last=performance.now();
+setInterval(()=>{const n=performance.now();const dt=Math.min(.5,(n-last)/1000);last=n;sim(dt);renderLCD();drawDiag();renderGuide()},200);
+setInterval(()=>{BLINK=!BLINK},500);
+setInterval(sample,1000);
+new URLSearchParams(location.search).get('instructor')&&openInst();
+window.__dbg={get S(){return S},get UI(){return UI},press,release,handleKey,go,injectFault,startLesson,get LESSON(){return LESSON},get STEP(){return STEP}};
+</script>
+</body>
+</html>
